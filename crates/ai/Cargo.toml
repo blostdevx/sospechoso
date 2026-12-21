@@ -1,0 +1,23 @@
+[package]
+name = "sospechoso-ai"
+edition.workspace = true
+license.workspace = true
+version.workspace = true
+rust-version.workspace = true
+
+[features]
+# Motor opcional con la API de Claude. Sin esta marca, el binario no lo incluye.
+claude = ["dep:anthropic"]
+
+[dependencies]
+anthropic = { version = "0.3.0", features = ["schemars"], optional = true }
+reqwest = { version = "0.13.5", default-features = false, features = ["rustls"] }
+schemars = "1.2.3"
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+sospechoso-core = { version = "0.1.0", path = "../core" }
+tokio = { version = "1.54.2", features = ["macros", "rt-multi-thread"] }
+tracing = "0.1.45"
+
+[dev-dependencies]
+tokio = { version = "1.54.2", features = ["io-util", "net"] }

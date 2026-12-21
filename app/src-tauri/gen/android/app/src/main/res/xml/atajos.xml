@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Atajos al mantener presionado el ícono. targetPackage es el identificador
+     de la app (tauri.conf.json): si cambia, hay que cambiarlo aquí también. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/atajo_sos"
+        android:shortcutId="sos"
+        android:shortcutLongLabel="@string/atajo_sos_largo"
+        android:shortcutShortLabel="@string/atajo_sos_corto">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="sospechoso://accion/sos"
+            android:targetClass="cl.sospechoso.app.MainActivity"
+            android:targetPackage="cl.sospechoso.app" />
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/atajo_avisar"
+        android:shortcutId="avisar"
+        android:shortcutLongLabel="@string/atajo_avisar_largo"
+        android:shortcutShortLabel="@string/atajo_avisar_corto">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="sospechoso://accion/avisar"
+            android:targetClass="cl.sospechoso.app.MainActivity"
+            android:targetPackage="cl.sospechoso.app" />
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/atajo_llegue"
+        android:shortcutId="llegue"
+        android:shortcutLongLabel="@string/atajo_llegue_largo"
+        android:shortcutShortLabel="@string/atajo_llegue_corto">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="sospechoso://accion/llegue"
+            android:targetClass="cl.sospechoso.app.MainActivity"
+            android:targetPackage="cl.sospechoso.app" />
+    </shortcut>
+</shortcuts>

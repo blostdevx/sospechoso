@@ -1,0 +1,47 @@
+[package]
+name = "sospechoso-server"
+edition.workspace = true
+license.workspace = true
+version.workspace = true
+rust-version.workspace = true
+
+[features]
+claude = ["sospechoso-ai/claude"]
+
+[dependencies]
+axum = { version = "0.8.9", features = ["macros"] }
+futures-util = "0.3.34"
+hex = "0.4.3"
+image = { version = "0.25.10", default-features = false, features = ["jpeg", "webp"] }
+# Alertas con la app cerrada (modulos/push.rs): Web Push puro Rust, reloj local y envío HTTPS con rustls.
+base64ct = { version = "1.8.3", features = ["alloc"] }
+jiff = { version = "1.1.1", default-features = false, features = ["std", "tz-system", "tzdb-zoneinfo", "tzdb-bundle-always"] }
+mime_guess = "2.0.5"
+rand = "0.10.5"
+reqwest = { version = "0.13.5", default-features = false, features = ["rustls"] }
+rusqlite = { version = "0.44.0", features = ["bundled"] }
+rust-embed = "8.14.0"
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+sha2 = "0.11.3"
+sospechoso-ai = { version = "0.1.0", path = "../ai" }
+sospechoso-core = { version = "0.1.0", path = "../core" }
+tokio = { version = "1.54.2", features = ["full"] }
+tokio-stream = { version = "0.1.19", features = ["sync"] }
+tower-http = { version = "0.7.1", features = ["compression-full", "trace", "set-header", "limit", "timeout", "cors"] }
+tracing = "0.1.45"
+tracing-subscriber = { version = "0.3.24", features = ["env-filter"] }
+web-push-native = "0.6.0"
+# Cuentas con MFA (identidad/): RustCrypto y webauthn-rs, todo Rust puro.
+argon2 = "0.6.0"
+chacha20poly1305 = "0.11.0"
+hmac = "0.13.0"
+sha1 = "0.11.0"
+subtle = "2.6.1"
+unicode-normalization = "0.1.26"
+webauthn-rs = { version = "0.6.3", features = ["conditional-ui"] }
+zeroize = "1.9.2"
+
+[dev-dependencies]
+http-body-util = "0.1.5"
+tower = { version = "0.5.3", features = ["util"] }

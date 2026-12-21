@@ -1,0 +1,216 @@
+/* Grupos de vecinos: la línea del pasaje, la sirena del grupo y el diario mural.
+   Mismo mundo que la app: el grupo es una línea (azul, familia barrio), cada vecino
+   una estación, quien administra una estación de combinación y tú, el núcleo amarillo. */
+
+.nav a[aria-current="true"] { color: var(--tinta); }
+.nav a[aria-current="true"]:not(.avisar)::before {
+  content: ""; position: absolute; top: 2px; left: 50%; width: 28px; height: 4px; margin-left: -14px;
+  border-radius: 2px; background: var(--tinta);
+}
+
+.g-volver {
+  display: inline-flex; align-items: center; gap: 8px; justify-self: start;
+  min-height: 48px; padding-right: 8px; color: var(--tinta-2); font-weight: 700; text-decoration: none;
+}
+.g-volver:hover { color: var(--tinta); }
+.g-volver svg.ic { width: 20px; height: 20px; }
+.g-grupo, #g-lista, .g-mural, .g-miembros { display: grid; gap: 16px; }
+.g-grupo { gap: 22px; }
+.g-nombre, .g-cabeza h2, .g-linea-txt b, .g-m-alias { overflow-wrap: anywhere; }
+.g-cabeza { display: grid; gap: 4px; }
+.g-cabeza h2 { font-size: 1.5rem; letter-spacing: -0.02em; }
+.g-error:empty, .g-form[hidden], .g-sello[hidden] { display: none; }
+.g-error { color: var(--alarma); font-weight: 700; }
+[aria-invalid="true"] { border-color: var(--alarma) !important; }
+
+/* ---------- vacío: qué es un grupo, como un recorrido ---------- */
+.g-vacio { display: grid; gap: 14px; }
+.fila-quiltro { display: flex; align-items: center; gap: 14px; }
+.g-vacio-lema { font-size: 1.25rem; font-weight: 800; letter-spacing: -0.015em; line-height: 1.2; text-wrap: balance; }
+.g-recorrido { list-style: none; margin: 0; padding: 0; }
+.g-recorrido li { position: relative; display: grid; gap: 2px; padding: 0 0 20px 48px; min-height: 48px; }
+.g-recorrido li::before { content: ""; position: absolute; left: 12px; top: 16px; bottom: -6px; border-left: 6px solid var(--l-barrio); }
+.g-recorrido li:last-child::before { display: none; }
+.g-recorrido li::after {
+  content: ""; position: absolute; left: 2px; top: 2px; width: 26px; height: 26px; border-radius: 50%;
+  border: 5px solid var(--l-barrio); background: var(--suelo); box-sizing: border-box;
+}
+.g-recorrido b { font-size: 1.05rem; }
+.g-recorrido span { color: var(--tinta-2); max-width: 60ch; }
+
+/* ---------- elegir y formularios ---------- */
+.g-elegir { display: grid; gap: 10px; }
+.g-form { display: grid; gap: 14px; padding: 16px; border: 2px solid var(--tinta); border-radius: var(--radio); background: var(--placa); }
+.g-form h3 { font-size: 1.15rem; }
+.g-form .campo input { min-height: 52px; }
+.g-codigo-campo { font-size: 1.3rem !important; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; }
+.g-codigo-campo::placeholder { letter-spacing: 0.14em; font-weight: 600; }
+.g-form-anuncio { border-style: dashed; border-color: var(--tinta-2); }
+.g-form-anuncio textarea { min-height: 104px; }
+
+/* ---------- tus grupos: cada uno, una línea ---------- */
+.g-lineas { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.g-linea {
+  display: grid; grid-template-columns: 46px minmax(0, 1fr) auto; align-items: center; gap: 12px;
+  min-height: 76px; padding: 12px 14px; border: 2px solid var(--regla); border-radius: 14px;
+  background: var(--placa); color: var(--tinta); text-decoration: none;
+  transition: border-color 160ms var(--ease);
+}
+.g-linea:hover { border-color: var(--tinta-2); }
+.g-linea.alerta { border-color: var(--alarma); background: var(--alarma-suave); }
+.g-linea-txt { display: grid; gap: 4px; justify-items: start; }
+.g-linea-txt b { font-size: 1.08rem; }
+.g-trazo { position: relative; height: 6px; border-radius: 3px; background: var(--l-barrio); }
+.g-trazo::before, .g-trazo::after {
+  content: ""; position: absolute; top: 50%; width: 14px; height: 14px; margin-top: -7px; border-radius: 50%;
+  border: 4px solid var(--l-barrio); background: var(--suelo); box-sizing: border-box;
+}
+.g-trazo::before { left: -2px; }
+.g-trazo::after { right: -2px; background: var(--franja); border-color: var(--tinta); }
+
+/* ---------- sirena ---------- */
+.g-sirena { display: grid; gap: 12px; padding: 16px; border: 2px solid var(--alarma); border-radius: var(--radio); background: var(--placa); box-shadow: var(--sombra); }
+.g-sirena > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.g-sirena-cuerpo { display: grid; gap: 10px; }
+.g-sirena-boton {
+  position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 14px;
+  width: 100%; min-height: 104px; padding: 16px 16px 32px; border: 3px solid var(--alarma); border-radius: 16px;
+  background: var(--alarma-suave); color: var(--tinta); text-align: left;
+  touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+  transition: transform 120ms var(--ease), background-color 160ms var(--ease);
+}
+.g-sirena-boton[data-presionando] { transform: scale(0.985); background: color-mix(in srgb, var(--alarma) 16%, var(--placa)); }
+.g-sirena-boton:disabled { cursor: progress; }
+.g-sirena-txt { display: grid; gap: 2px; }
+/* Pantalla muy angosta o zoom al 200 %: el disco arriba y el texto debajo. */
+@media (max-width: 20em) {
+  .g-sirena-boton { grid-template-columns: minmax(0, 1fr); justify-items: start; gap: 10px; }
+  .g-sirena-txt b { font-size: 1.15rem; }
+}
+.g-sirena-txt b { font-size: 1.3rem; font-weight: 800; letter-spacing: -0.015em; line-height: 1.15; }
+#g-sirena-estado { font-weight: 700; color: var(--tinta-2); font-variant-numeric: tabular-nums; }
+.g-disco-alarma {
+  display: grid; place-items: center; width: 60px; height: 60px; flex: none; border-radius: 50%;
+  background: var(--alarma); color: var(--placa);
+}
+.g-disco-alarma svg.ic { width: 32px; height: 32px; stroke-width: 2.4; }
+/* El avance: la línea se dibuja hasta la estación final. */
+.g-via { position: absolute; left: 22px; right: 26px; bottom: 13px; height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--alarma) 22%, transparent); }
+.g-via i { position: absolute; inset: 0; border-radius: 3px; background: var(--alarma); transform-origin: left center; transform: scaleX(var(--avance, 0)); }
+.g-via::after {
+  content: ""; position: absolute; right: -12px; top: 50%; width: 18px; height: 18px; margin-top: -9px; border-radius: 50%;
+  border: 4px solid var(--alarma); background: var(--placa); box-sizing: border-box;
+}
+.g-sirena-boton[data-presionando] .g-via::after { background: color-mix(in srgb, var(--alarma) calc(var(--avance, 0) * 100%), var(--placa)); }
+
+/* Modo prueba: todo punteado, como lo que no es real. */
+.g-sello {
+  display: inline-flex; align-items: center; min-height: 28px; padding: 0 10px; border: 2px dashed var(--tinta);
+  border-radius: 8px; font-size: 0.84rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; background: var(--placa);
+}
+.g-sello.grande { justify-self: start; min-height: 40px; font-size: 1.1rem; padding: 0 16px; }
+.g-sirena.prueba { border-style: dashed; border-color: var(--tinta-2); }
+.g-sirena.prueba .g-sirena-boton { border-style: dashed; border-color: var(--tinta); background: var(--suelo-2); }
+.g-sirena.prueba .g-disco-alarma { background: none; color: var(--tinta); border: 3px dashed var(--tinta); }
+.g-sirena.prueba .g-via { background: color-mix(in srgb, var(--tinta) 14%, transparent); }
+.g-sirena.prueba .g-via i { background: repeating-linear-gradient(90deg, var(--tinta) 0 10px, transparent 10px 16px); }
+.g-sirena.prueba .g-via::after { border-color: var(--tinta); border-style: dashed; }
+.g-prueba-ajuste { border-top: 1px solid var(--regla); }
+
+.g-grande { font-size: 1.3rem; font-weight: 800; letter-spacing: -0.015em; line-height: 1.15; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.g-grande:focus { outline: none; }
+.g-confirmar, .g-enviada { display: grid; gap: 10px; }
+.g-enviada:focus { outline: none; }
+.g-dos { display: grid; gap: 8px; }
+.g-btn-alarma { background: var(--alarma); border-color: var(--alarma); color: var(--placa); }
+.g-btn-alarma:hover { background: color-mix(in srgb, var(--alarma) 88%, var(--tinta)); border-color: var(--alarma); }
+
+/* Alertas dentro del grupo */
+.g-alerta-activa { display: grid; gap: 12px; padding: 16px; border: 2px solid var(--alarma); border-radius: var(--radio); background: var(--alarma-suave); }
+.g-alerta-quien { display: flex; align-items: center; gap: 14px; }
+.g-alerta-quien p { display: grid; gap: 2px; }
+.g-alerta-quien b { font-size: 1.25rem; font-weight: 800; letter-spacing: -0.015em; line-height: 1.15; }
+.g-aviso-calma, .g-aviso-prueba { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; border: 2px solid var(--ok); background: var(--ok-suave); }
+.g-aviso-calma svg.ic { color: var(--ok); }
+.g-aviso-prueba { border: 2px dashed var(--tinta-2); background: var(--placa); }
+.g-aviso-calma, .g-aviso-prueba { flex-wrap: wrap; }
+.g-aviso-calma > p, .g-aviso-prueba > p { flex: 1 1 10rem; min-width: 0; }
+
+/* ---------- la alerta que llega (hoja) ---------- */
+.g-alerta { display: grid; gap: 16px; }
+.g-alerta > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.g-alerta > header h2 { font-size: 1.45rem; letter-spacing: -0.02em; overflow-wrap: anywhere; }
+.g-pide { font-size: 1.35rem; }
+.g-no-salgas { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border: 2px solid var(--alarma); border-radius: 14px; background: var(--alarma-suave); }
+.g-no-salgas svg.ic { color: var(--alarma); margin-top: 2px; }
+.g-alerta.es-prueba .g-disco-alarma { background: none; color: var(--tinta); border: 3px dashed var(--tinta); }
+
+/* Franja sobre el mapa o el barrio mientras hay una alerta del grupo */
+.g-franja {
+  position: relative; z-index: 5;
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px;
+  padding: 10px 14px; border: 2px solid var(--alarma); border-radius: 14px;
+  background: var(--alarma-suave); color: var(--tinta); text-decoration: none; box-shadow: var(--sombra);
+}
+.g-franja > span:nth-child(2) { display: grid; gap: 2px; }
+.g-franja b { font-size: 1.05rem; }
+/* En el mapa, flota bajo los filtros y deja libre el botón de centrar. */
+.g-franja.en-mapa { position: absolute; top: 62px; left: 12px; right: 68px; z-index: 4; background: color-mix(in srgb, var(--alarma) 12%, var(--placa)); }
+.g-franja .g-disco-alarma { width: 44px; height: 44px; }
+.g-franja .g-disco-alarma svg.ic { width: 24px; height: 24px; }
+
+/* ---------- diario mural ---------- */
+.g-mural > header, .g-miembros > header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.g-tablero {
+  padding: clamp(6px, 3.5vw, 14px); border: 3px solid var(--tinta); border-radius: 18px;
+  background: var(--suelo-2);
+  background-image: radial-gradient(color-mix(in srgb, var(--tinta) 9%, transparent) 1px, transparent 1.4px);
+  background-size: 9px 9px;
+}
+.g-hojas { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.g-hoja article { position: relative; display: grid; gap: 8px; padding: 22px clamp(10px, 4vw, 16px) 14px; overflow-wrap: anywhere; background: var(--placa); border-radius: 6px; box-shadow: var(--sombra); }
+.g-hoja article::before {
+  content: ""; position: absolute; top: 8px; left: 50%; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%;
+  background: var(--l-barrio); box-shadow: 0 1px 2px rgb(0 0 0 / 35%), inset 0 -2px 0 rgb(0 0 0 / 18%);
+}
+.g-hoja-fecha { font-size: 0.84rem; font-weight: 800; color: var(--tinta-2); }
+.g-hoja-texto { font-size: 1.05rem; white-space: pre-line; overflow-wrap: anywhere; max-width: 62ch; }
+.g-hoja-firma { font-size: 0.9rem; color: var(--tinta-2); font-style: italic; }
+.g-hoja .enlace { justify-self: start; min-height: 44px; }
+.g-mural-vacio { padding: 18px 16px; border: 2px dashed var(--tinta-2); border-radius: 8px; background: var(--placa); color: var(--tinta-2); }
+
+/* ---------- vecinos: la línea del pasaje ---------- */
+.g-linea-miembros { list-style: none; margin: 0; padding: 0; }
+.g-linea-miembros li { position: relative; display: grid; gap: 2px; justify-items: start; padding: 2px 0 20px 50px; min-height: 52px; }
+.g-linea-miembros li::before { content: ""; position: absolute; left: 13px; top: 18px; bottom: -4px; border-left: 6px solid var(--l-barrio); }
+.g-linea-miembros li:last-child::before { display: none; }
+.g-linea-miembros li::after {
+  content: ""; position: absolute; left: 3px; top: 3px; width: 26px; height: 26px; border-radius: 50%;
+  border: 5px solid var(--l-barrio); background: var(--suelo); box-sizing: border-box;
+}
+/* Quien administra: estación de combinación (doble anillo). */
+.g-linea-miembros li.admin::after { border-color: var(--tinta); box-shadow: 0 0 0 3px var(--suelo), 0 0 0 6px var(--l-barrio); }
+/* Tú: el núcleo amarillo, como la estación Tú de la cuadra. */
+.g-linea-miembros li.yo::after { background: var(--franja); }
+.g-m-alias { font-weight: 800; font-size: 1.05rem; }
+.g-m-acciones { margin-top: 6px; gap: 6px; }
+.g-m-acciones .btn { min-height: 44px; padding: 0 12px; font-size: 0.9rem; border-width: 1.5px; }
+
+/* ---------- invitación ---------- */
+.g-invitacion { padding: 16px; border: 2px solid var(--tinta); border-radius: var(--radio); background: var(--placa); }
+.g-codigo { display: flex; align-items: center; justify-content: center; min-height: 88px; padding: 12px; border: 2px dashed var(--tinta-2); border-radius: 14px; background: var(--suelo); }
+.g-codigo-txt { font-size: min(2.3rem, 10vw); font-weight: 800; letter-spacing: 0.12em; line-height: 1; white-space: nowrap; }
+.g-titulo-inv { font-size: 1.5rem; letter-spacing: -0.02em; }
+
+.g-salir .ajuste { border-top: 1px solid var(--regla); }
+/* Con letra grande o zoom, el texto y su botón se apilan en vez de desbordar. */
+.g-grupo .ajuste { flex-wrap: wrap; row-gap: 8px; }
+.g-grupo .ajuste > span:first-child { flex: 1 1 11rem; min-width: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .g-sirena-boton, .g-linea { transition: none; }
+  .g-sirena-boton[data-presionando] { transform: none; }
+}
+@media (min-width: 520px) {
+  .g-elegir, .g-dos { grid-template-columns: 1fr 1fr; }
+}

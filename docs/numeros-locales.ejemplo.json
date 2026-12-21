@@ -1,0 +1,21 @@
+{
+  "_como_usar": "Copia este archivo, cambia los datos por los de tu comuna y apunta SOSPECHOSO_NUMEROS_LOCALES a la copia. Se muestran en Ayuda y en la hoja SOS, siempre después del 133, 131 y 132. Hasta 12 números; los que no se puedan marcar se saltan. Estos números son de ejemplo y no existen.",
+  "zona": "Nombre de tu comuna",
+  "numeros": [
+    {
+      "numero": "+56 0 0000 0000",
+      "nombre": "Seguridad municipal",
+      "detalle": "Patrullaje y cámaras de la comuna, todos los días"
+    },
+    {
+      "numero": "0000 0000",
+      "nombre": "Emergencias municipales",
+      "detalle": "Árboles caídos, anegamientos y cortes en la vía pública"
+    },
+    {
+      "numero": "+56 0 0000 0001",
+      "nombre": "Oficina de protección de derechos",
+      "detalle": "Orientación para niñas, niños y adolescentes"
+    }
+  ]
+}

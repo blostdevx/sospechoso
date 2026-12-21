@@ -1,0 +1,32 @@
+<resources>
+    <string name="app_name">"SOSpechoso"</string>
+    <string name="main_activity_title">"SOSpechoso"</string>
+
+    <!-- Widget de pantalla de inicio -->
+    <string name="widget_nombre">SOS SOSpechoso</string>
+    <string name="widget_sos">SOS</string>
+    <string name="widget_sub">Pedir ayuda</string>
+    <string name="widget_descripcion">SOS: abre SOSpechoso para llamar al 133 o avisar a la cuadra.</string>
+
+    <!-- Mosaico de Ajustes rápidos -->
+    <string name="mosaico_nombre">SOS SOSpechoso</string>
+    <string name="mosaico_detalle">Llamar o avisar</string>
+
+    <!-- Atajos al mantener presionado el ícono -->
+    <string name="atajo_sos_corto">SOS</string>
+    <string name="atajo_sos_largo">SOS: llamar o avisar</string>
+    <string name="atajo_avisar_corto">Avisar</string>
+    <string name="atajo_avisar_largo">Avisar a la cuadra</string>
+    <string name="atajo_llegue_corto">Llegué bien</string>
+    <string name="atajo_llegue_largo">Avisar que llegué bien</string>
+
+    <!-- Canales de notificación -->
+    <string name="canal_urgencias">Urgencias</string>
+    <string name="canal_urgencias_desc">Robos, emergencias y alertas urgentes cerca de ti. Suenan y vibran.</string>
+    <string name="canal_barrio">Avisos del barrio</string>
+    <string name="canal_barrio_desc">Lo que pasa en la cuadra y no es urgente: mascotas, cortes, convivencia.</string>
+    <string name="canal_sirena">Sirena del grupo</string>
+    <string name="canal_sirena_desc">Cuando alguien de tu grupo activa la sirena.</string>
+    <string name="canal_otros">Otros avisos</string>
+    <string name="canal_otros_desc">Recordatorios de la app, como tu viaje compartido.</string>
+</resources>

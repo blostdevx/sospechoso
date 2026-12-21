@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="es-CL">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#F3F4F0" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#101317" media="(prefers-color-scheme: dark)">
+  <meta name="description" content="Cuántos avisos denunciaron los vecinos, cuántos se retiraron o restauraron, cuántas apelaciones hubo y qué frenó la app antes de publicar. Solo cifras.">
+  <meta name="author" content="Vigoris Tech">
+  <title>Informe de transparencia · SOSpechoso</title>
+  <link rel="icon" href="icono.svg" type="image/svg+xml">
+  <link rel="preload" href="fuentes/atkinson-hyperlegible-next-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="estilos.css">
+  <link rel="stylesheet" href="modulos/vigoris.css">
+  <link rel="stylesheet" href="mundo.css">
+  <link rel="stylesheet" href="operador.css">
+</head>
+<body class="op-pagina">
+  <a class="saltar" href="#contenido">Saltar al contenido</a>
+  <header class="barra op-barra">
+    <a class="marca" href="./" aria-label="SOSpechoso, volver a la app"><span class="palabra"><b>SOS</b>pechoso</span></a>
+    <a class="btn" href="./">Volver a la app</a>
+  </header>
+  <main id="contenido" class="op-cuerpo" tabindex="-1">
+    <section class="op-intro">
+      <h1>Informe de transparencia</h1>
+      <p class="op-entrada">Cuántos avisos denunciaron los vecinos y por qué, qué decidió una persona al revisarlos, cuántas apelaciones hubo y qué frenó la app antes de publicar. Semana a semana, de lunes a domingo.</p>
+      <p>Solo cifras: sin textos de avisos, sin ubicaciones y sin códigos de nadie.</p>
+    </section>
+    <section aria-labelledby="tr-t-total" class="op-bloque">
+      <h2 id="tr-t-total">Últimas 12 semanas</h2>
+      <div id="tr-total" class="op-cifras" aria-busy="true"><p class="suave">Cargando…</p></div>
+    </section>
+    <section aria-labelledby="tr-t-semanas" class="op-bloque">
+      <h2 id="tr-t-semanas">Semana a semana</h2>
+      <div id="tr-semanas" class="op-semanas"></div>
+    </section>
+    <section class="op-placa" aria-labelledby="tr-t-como">
+      <h2 id="tr-t-como">Cómo se lee</h2>
+      <ul class="op-puntos">
+        <li><b>Denuncias:</b> cualquier vecino puede denunciar un aviso que apunta a una persona, discrimina, expone datos, amenaza o es falso. Con tres denuncias de vecinos con historia en la app (o más, si muchos lo confirmaron), el aviso se oculta hasta que una persona lo revisa.</li>
+        <li><b>Retirados y restaurados:</b> lo que decidió una persona después de revisar. Quien publicó ve siempre el motivo y puede apelar una vez.</li>
+        <li><b>Apelaciones:</b> cuántas llegaron y cuántas se acogieron (el aviso volvió a verse) o se rechazaron. Cada una se cuenta en la semana en que pasó.</li>
+        <li><b>Frenados antes de publicar:</b> textos que la app no dejó salir, por ejemplo por describir rasgos físicos o nacionalidad. La persona puede reescribirlos. El texto frenado no se guarda.</li>
+      </ul>
+      <p><a href="/api/v1/transparencia">Descargar las cifras en JSON</a> · <a href="privacidad.html">Política de privacidad</a> · <a href="terminos.html">Reglas y términos</a></p>
+    </section>
+    <p class="firma-vt">Software mantenido por la comunidad. Hecho con cariño en Chile por <a href="https://vigoris.tech" rel="noopener">Vigoris Tech</a></p>
+  </main>
+  <script src="transparencia.js" defer></script>
+</body>
+</html>

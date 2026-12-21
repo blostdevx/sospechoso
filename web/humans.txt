@@ -1,0 +1,14 @@
+/* EQUIPO */
+Hecho por: Vigoris Tech
+Sitio: https://vigoris.tech
+Desde: Chile, con marraqueta y té
+Mantenido por: la comunidad
+
+/* GRACIAS */
+A quienes avisan, a quienes confirman y a quienes llaman al 133 primero.
+A todos los quiltros que cuidan una cuadra sin que nadie se los pida.
+
+/* PISTAS */
+El quiltro de arriba tiene el sueño liviano: cinco toques bastan.
+Arriba, arriba, abajo, abajo... el resto ya te lo sabes.
+¿Buscas fallas? Tu puerta es /.well-known/security.txt

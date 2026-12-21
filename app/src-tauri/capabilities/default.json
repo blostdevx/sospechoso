@@ -1,0 +1,26 @@
+{
+  "$schema": "../gen/schemas/mobile-schema.json",
+  "identifier": "default",
+  "description": "Lo mínimo para la ventana principal: revisar avisos sin red, ubicación en primer plano, notificaciones y lo nativo de Android (accesos rápidos, dictado y alertas por UnifiedPush).",
+  "windows": [
+    "main"
+  ],
+  "permissions": [
+    "allow-revisar",
+    "allow-categorias",
+    "geolocation:allow-check-permissions",
+    "geolocation:allow-request-permissions",
+    "geolocation:allow-get-current-position",
+    "notification:allow-is-permission-granted",
+    "notification:allow-request-permission",
+    "notification:allow-notify",
+    "notification:allow-cancel",
+    "nativo:allow-accion-pendiente",
+    "nativo:allow-dictar",
+    "nativo:allow-parar-dictado",
+    "nativo:allow-push-estado",
+    "nativo:allow-push-activar",
+    "nativo:allow-push-desactivar",
+    "nativo:allow-abrir-ajustes"
+  ]
+}

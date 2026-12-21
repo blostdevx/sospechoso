@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="es-CL">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#F3F4F0" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#101317" media="(prefers-color-scheme: dark)">
+  <meta name="description" content="Borra todo lo que SOSpechoso guarda de ti con tu código de borrado, aunque ya no tengas el teléfono.">
+  <meta name="referrer" content="no-referrer">
+  <meta name="author" content="Vigoris Tech">
+  <title>Borrar todo con tu código · SOSpechoso</title>
+  <link rel="icon" href="icono.svg" type="image/svg+xml">
+  <link rel="preload" href="fuentes/atkinson-hyperlegible-next-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="estilos.css">
+  <link rel="stylesheet" href="modulos/vigoris.css">
+  <link rel="stylesheet" href="mundo.css">
+  <link rel="stylesheet" href="operador.css">
+</head>
+<body class="op-pagina">
+  <a class="saltar" href="#contenido">Saltar al contenido</a>
+  <header class="barra op-barra">
+    <a class="marca" href="./" aria-label="SOSpechoso, volver a la app"><span class="palabra"><b>SOS</b>pechoso</span></a>
+    <a class="btn" href="./">Volver a la app</a>
+  </header>
+  <main id="contenido" class="op-cuerpo angosto" tabindex="-1">
+    <section class="op-intro">
+      <h1>Borrar todo con tu código</h1>
+      <p class="op-entrada">Si perdiste el teléfono o desinstalaste la app, aquí borras todo lo que el servidor guarda de ti. Necesitas el código de borrado que creaste en la app, en Yo, Tus datos.</p>
+    </section>
+    <form id="br-form" class="op-form op-placa">
+      <div class="campo">
+        <label for="br-codigo">Código de borrado</label>
+        <input id="br-codigo" name="codigo" required autocomplete="off" autocapitalize="characters" spellcheck="false" minlength="16" maxlength="24" aria-describedby="br-ay">
+        <p class="suave chico" id="br-ay">16 letras y números. Puedes escribirlo con o sin guiones.</p>
+      </div>
+      <label class="op-check"><input type="checkbox" name="seguro" required><span>Entiendo que se borra todo lo que el servidor guarda asociado a ese código y que no se puede deshacer.</span></label>
+      <p class="op-error" id="br-error" role="alert" hidden></p>
+      <div><button class="btn primario" type="submit">Borrar todo</button></div>
+    </form>
+    <section id="br-listo" class="op-placa" hidden tabindex="-1" aria-labelledby="br-t-listo">
+      <h2 id="br-t-listo">Listo: se borró todo</h2>
+      <p>El servidor ya no guarda nada asociado a ese código. Si todavía tienes la app en algún teléfono, al abrirla empieza de cero.</p>
+      <div><a class="btn" href="./">Ir a la app</a></div>
+    </section>
+    <p class="suave chico">¿Todavía tienes el teléfono? También puedes borrar todo desde la app. Si creaste una cuenta, bórrala aparte: entra a la app desde cualquier navegador, abre Yo, Tu cuenta, y toca «Borrar mi cuenta». Los detalles están en la <a href="privacidad.html">política de privacidad</a>.</p>
+    <p class="firma-vt">Software mantenido por la comunidad. Hecho con cariño en Chile por <a href="https://vigoris.tech" rel="noopener">Vigoris Tech</a></p>
+  </main>
+  <script src="borrar.js" defer></script>
+</body>
+</html>

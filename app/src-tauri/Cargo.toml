@@ -1,0 +1,52 @@
+[package]
+name = "sospechoso-app"
+version = "0.1.0"
+description = "App Android de SOSpechoso: empaqueta web/ con Tauri 2 y usa sospechoso-core sin red."
+edition = "2024"
+license = "AGPL-3.0-or-later"
+rust-version = "1.94.1"
+publish = false
+
+# Workspace propio: así `cargo test --workspace` en la raíz no compila Tauri.
+[workspace]
+
+[lib]
+# El sufijo _lib evita que la biblioteca y el binario se llamen igual.
+name = "sospechoso_app_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[features]
+default = ["app"]
+# Todo lo que necesita Tauri. Sin esta función solo se compila la lógica pura
+# de src/comandos.rs, que se prueba en cualquier equipo (aunque no tenga
+# webkit2gtk) con: cargo test --no-default-features
+app = [
+    "dep:tauri",
+    "dep:tauri-build",
+    "dep:tauri-plugin-geolocation",
+    "dep:tauri-plugin-notification",
+    "dep:tauri-plugin-opener",
+]
+
+[build-dependencies]
+tauri-build = { version = "2.8.1", features = [], optional = true }
+
+[dependencies]
+sospechoso-core = { path = "../../crates/core" }
+serde = { version = "1.0.230", features = ["derive"] }
+tauri = { version = "2.13.1", features = [], optional = true }
+tauri-plugin-geolocation = { version = "2.5.0", optional = true }
+tauri-plugin-notification = { version = "2.8.1", optional = true }
+# Solo para abrir tel: y sms: en el marcador y en Mensajes de Android.
+tauri-plugin-opener = { version = "2.7.3", optional = true }
+
+[dev-dependencies]
+serde_json = "1.0.157"
+
+# Meta: APK de release bajo 15 MB por arquitectura.
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+panic = "abort"
+strip = true

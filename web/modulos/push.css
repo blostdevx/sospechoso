@@ -1,0 +1,37 @@
+/* Módulo push: alertas con la app cerrada.
+   El estado se dibuja con la forma de la línea, como en los avisos:
+   continua si están activas, delgada si están apagadas, punteada si falta algo. */
+
+.push-caja { display: grid; gap: 12px; }
+.push-caja[aria-busy="true"] .interruptor { opacity: 0.6; cursor: progress; }
+
+.push-estado {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 0;
+  padding: 12px 14px; border: 2px solid var(--regla); border-radius: 14px; background: var(--placa);
+}
+.push-estado i { align-self: center; display: inline-block; width: 26px; height: 0; border-top: 2px solid var(--tinta-2); }
+.push-estado b { font-weight: 800; }
+.push-estado .suave { flex-basis: 100%; }
+.push-estado.e-activo, .push-estado.e-reconectando { border-color: var(--tinta); }
+.push-estado.e-activo i, .push-estado.e-reconectando i { border-top: 5px solid var(--ok); }
+.push-estado.e-reconectando i { border-top-style: dashed; }
+.push-estado.e-bloqueado { border-color: var(--alarma); }
+.push-estado.e-bloqueado i { border-top: 4px dotted var(--alarma); }
+.push-estado.e-no i, .push-estado.e-ios i, .push-estado.e-apk i { border-top: 4px dotted var(--tinta-2); }
+
+.push-botones { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* Las zonas como una línea de metro: Tú es la estación terminal. */
+.push-zonas { list-style: none; margin: 0; padding: 0; display: grid; position: relative; }
+.push-zonas::before {
+  content: ""; position: absolute; left: 11px; top: 26px; bottom: 26px;
+  border-left: 4px solid var(--tinta);
+}
+.push-zonas li { position: relative; display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 14px; align-items: center; min-height: 56px; padding: 6px 0; }
+.push-zonas li > span:last-child { display: grid; gap: 2px; }
+.push-estacion {
+  width: 26px; height: 26px; border-radius: 50%; border: 5px solid var(--tinta); background: var(--placa);
+  position: relative; z-index: 1;
+}
+.push-zonas li.tu .push-estacion { background: var(--franja); box-shadow: 0 0 0 3px var(--suelo); }
+.push-zonas:has(> li:only-child)::before { content: none; }

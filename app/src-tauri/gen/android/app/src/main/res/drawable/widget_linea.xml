@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- El tramo de línea que sale de la estación. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/tinta" />
+    <size android:width="14dp" android:height="5dp" />
+</shape>

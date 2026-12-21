@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="es-CL">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#F3F4F0" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#101317" media="(prefers-color-scheme: dark)">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta name="description" content="Viaje compartido con SOSpechoso: mira si tu contacto llegó bien.">
+  <meta name="author" content="Vigoris Tech">
+  <title>Viaje compartido · SOSpechoso</title>
+  <link rel="icon" href="icono.svg" type="image/svg+xml">
+  <link rel="preload" href="fuentes/atkinson-hyperlegible-next-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="estilos.css">
+  <link rel="stylesheet" href="modulos/vigoris.css">
+  <link rel="stylesheet" href="mundo.css">
+  <link rel="stylesheet" href="modulos/viaje.css">
+  <script src="viaje-pagina.js" defer></script>
+</head>
+<body class="pagina-viaje">
+
+  <svg xmlns="http://www.w3.org/2000/svg" class="oculto" aria-hidden="true">
+    <defs>
+      <symbol id="i-fono" viewBox="0 0 24 24"><path d="M5 3.5h3.6l1.9 4.8-2.4 1.5a11 11 0 0 0 6.1 6.1l1.5-2.4 4.8 1.9V19a2 2 0 0 1-2 2C10.3 21 3 13.7 3 5.5a2 2 0 0 1 2-2z"/></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19.5 7"/></symbol>
+      <symbol id="i-alto" viewBox="0 0 24 24"><path d="M8.2 3h7.6L21 8.2v7.6L15.8 21H8.2L3 15.8V8.2z"/><path d="M12 8v5M12 16h.01"/></symbol>
+      <symbol id="i-sinred" viewBox="0 0 24 24"><path d="M5 12.5a10 10 0 0 1 4-2.3M14.5 10.3a10 10 0 0 1 4.5 2.2M8.5 16a5 5 0 0 1 7 0M12 19.5h.01M3 3l18 18"/></symbol>
+      <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/></symbol>
+      <symbol id="i-ruta" viewBox="0 0 24 24"><circle cx="5.5" cy="18.5" r="2.5"/><path d="M8 18.5h7.5a3.2 3.2 0 0 0 0-6.4h-7a3.2 3.2 0 0 1 0-6.4H12" stroke-dasharray="2.2 2.6"/><path d="m15 8.2 3.5-3 3.5 3V12h-7z"/></symbol>
+      <symbol id="i-mapa" viewBox="0 0 24 24"><path d="M9 4 3.5 6v14L9 18l6 2 5.5-2V4L15 6 9 4z"/><path d="M9 4v14M15 6v14"/></symbol>
+      <symbol id="i-pregunta" viewBox="0 0 24 24"><path d="M9.2 9a3 3 0 1 1 4.3 2.7c-.9.5-1.5 1.2-1.5 2.3v.5"/><path d="M12 18h.01"/></symbol>
+    </defs>
+  </svg>
+  <div class="app">
+    <header class="barra">
+      <a class="marca" href="./" aria-label="SOSpechoso, la app vecinal">
+        <span class="palabra"><b>SOS</b>pechoso</span>
+      </a>
+    </header>
+    <main id="viaje" class="vista" tabindex="-1">
+      <p class="cargando-viaje">Cargando el viaje…</p>
+    </main>
+    <p class="firma-vt vista">SOSpechoso: software mantenido por la comunidad, hecho en Chile por Vigoris Tech</p>
+    <p id="anuncio" class="solo-lector" role="status"></p>
+  </div>
+  <noscript><p class="vista">Esta página necesita JavaScript para mostrar el viaje.</p></noscript>
+</body>
+</html>

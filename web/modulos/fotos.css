@@ -1,0 +1,114 @@
+/* Módulo fotos: privadas por diseño. Tapar es pixelar: bloques de un solo color. */
+
+/* ---- en Avisar ---- */
+.fotos-aviso h2 .suave { font-weight: 600; font-size: 1rem; }
+.fotos-guia { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border: 2px dashed var(--tinta-2); border-radius: 14px; font-size: 0.95rem; max-width: 62ch; }
+.fotos-guia svg.ic { width: 22px; height: 22px; margin-top: 1px; }
+.fotos-guia.firme { border: 2px solid var(--tinta); background: var(--placa); font-weight: 700; }
+details.fotos-aviso { border: 2px solid var(--regla); border-radius: 14px; padding: 4px 14px 14px; background: var(--placa); }
+details.fotos-aviso > summary { gap: 10px; }
+details.fotos-aviso > summary > span { display: inline-flex; align-items: center; gap: 10px; }
+details.fotos-aviso > summary svg.ic { width: 22px; height: 22px; }
+details.fotos-aviso:not([open]) { padding-bottom: 4px; gap: 0; }
+details.fotos-aviso[open] > summary { margin-bottom: 4px; }
+.fotos-adjuntas { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 12px; }
+.fotos-adjuntas li { display: grid; justify-items: center; gap: 2px; }
+.fotos-adjuntas img { display: block; width: 112px; height: 84px; object-fit: cover; border: 2px solid var(--tinta); border-radius: 12px; background: var(--suelo-2); }
+
+.fotos-aviso .acciones > .btn, .fotos-det .acciones > .btn, .fotos-subida .acciones > .btn { flex: 1 1 9rem; }
+
+/* ---- en la línea y en la previa ---- */
+.fotos-mini { display: flex; flex-wrap: wrap; gap: 8px; }
+.fotos-mini[hidden] { display: none; }
+.foto-mini {
+  display: block; flex: none; width: 104px; height: 78px; padding: 0; overflow: hidden;
+  border: 2px solid var(--regla); border-radius: 12px; background: var(--suelo-2); cursor: zoom-in;
+  transition: border-color 160ms var(--ease), transform 120ms var(--ease);
+}
+.foto-mini:hover { border-color: var(--tinta-2); }
+.foto-mini:active { transform: scale(0.97); }
+.foto-mini img, .fotos-mini.previa img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.fotos-mini.previa img { width: 104px; height: 78px; border-radius: 12px; border: 2px solid var(--regla); }
+.foto-mini.agregar {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: auto; min-width: 104px; padding: 0 14px;
+  border-style: dashed; border-color: var(--tinta-2); background: var(--placa); color: var(--tinta); font-weight: 700; cursor: pointer;
+}
+.foto-mini.agregar svg.ic { width: 22px; height: 22px; }
+.foto-mini.fallo, .foto-det.fallo, .foto-grande .marco.fallo { border-style: dashed; }
+
+/* ---- en el detalle del aviso ---- */
+.fotos-det { display: grid; gap: 10px; min-width: 0; }
+.fotos-det[hidden] { display: none; }
+.fotos-fila { display: flex; gap: 8px; overflow-x: auto; overscroll-behavior-x: contain; padding-bottom: 2px; }
+.foto-det { flex: none; display: block; height: 148px; padding: 0; overflow: hidden; border: 2px solid var(--regla); border-radius: 14px; background: var(--suelo-2); cursor: zoom-in; }
+.foto-det:hover { border-color: var(--tinta-2); }
+.foto-det img { display: block; height: 100%; width: auto; }
+.fotos-fila > .foto-det:only-child { width: 100%; height: auto; }
+.fotos-fila > .foto-det:only-child img { width: 100%; height: auto; max-height: 42dvh; object-fit: cover; }
+
+/* ---- visor ---- */
+.foto-grande { margin: 0; display: grid; gap: 10px; }
+.foto-grande .marco { display: grid; place-items: center; overflow: hidden; border: 2px solid var(--regla); border-radius: 16px; background: var(--suelo-2); }
+.foto-grande img { display: block; width: 100%; height: auto; max-height: 62dvh; object-fit: contain; }
+.foto-grande figcaption { font-size: 1.05rem; max-width: 62ch; overflow-wrap: break-word; }
+.fotos-nav { display: flex; justify-content: space-between; gap: 8px; }
+
+/* ---- después de publicar ---- */
+.fotos-subida { display: flex; flex-wrap: wrap; gap: 10px 12px; align-items: center; width: 100%; padding: 12px 14px; border: 2px dashed var(--tinta-2); border-radius: 14px; }
+.fotos-subida > span { flex: 1 1 16rem; }
+.fotos-subida.ok { border-style: solid; border-color: var(--ok); background: var(--ok-suave); }
+.fotos-subida.ok svg.ic { color: var(--ok); }
+.fotos-subida.fallo { border-style: solid; border-color: var(--alarma); background: var(--alarma-suave); }
+.fotos-subida.fallo svg.ic { color: var(--alarma); }
+.fotos-subida.ofrecer { display: grid; }
+
+/* ---- editor ---- */
+.fotos-caras { display: flex; gap: 10px; align-items: flex-start; font-size: 0.95rem; color: var(--tinta-2); }
+.fotos-caras svg.ic { width: 22px; height: 22px; margin-top: 1px; }
+.fotos-caras.ok { color: var(--tinta); font-weight: 700; }
+.fotos-caras.ok svg.ic { color: var(--ok); }
+.editor-foto { display: grid; gap: 14px; }
+.lienzo { position: relative; justify-self: center; max-width: 100%; line-height: 0; overflow: hidden; border-radius: 14px; background: #0b0d10; }
+.lienzo canvas { display: block; max-width: 100%; max-height: 52dvh; width: auto; height: auto; touch-action: none; cursor: crosshair; }
+.lienzo canvas:focus-visible { outline: 4px solid var(--franja); outline-offset: -4px; box-shadow: none; border-radius: 14px; }
+.mira {
+  position: absolute; left: 50%; top: 50%; width: 20%; aspect-ratio: 1; transform: translate(-50%, -50%);
+  border: 3px dashed #fff; border-radius: 50%; outline: 2px solid rgb(0 0 0 / 72%); pointer-events: none;
+}
+.pincel { display: grid; gap: 6px; }
+.pincel .etiqueta { font-size: 0.95rem; }
+.pincel .segmentos { grid-template-columns: repeat(auto-fit, minmax(min(100%, 5.5rem), 1fr)); }
+.sin-arrastrar { border-top: 1px solid var(--regla); }
+.sin-arrastrar[open] { display: grid; gap: 10px; justify-items: center; }
+.sin-arrastrar[open] > summary { justify-self: stretch; margin-bottom: 0; }
+.sin-arrastrar > :not(summary) { margin-bottom: 0; }
+.sin-arrastrar > p { justify-self: stretch; }
+.mando { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px 20px; }
+.cruceta { display: grid; grid-template-columns: repeat(3, minmax(44px, 52px)); grid-template-rows: repeat(2, 52px); gap: 6px; }
+.cruceta .btn.icono { width: 100%; min-width: 44px; min-height: 52px; padding: 0; }
+.cruceta .arriba { grid-area: 1 / 2; }
+.cruceta .izq { grid-area: 2 / 1; }
+.cruceta .abajo { grid-area: 2 / 2; }
+.cruceta .der { grid-area: 2 / 3; }
+.foto-cierre { display: grid; gap: 8px; }
+/* Con zoom alto la hoja es angosta: que nada del editor la ensanche. */
+#hoja:has(.editor-foto) > *, .editor-foto > * { min-width: 0; }
+#foto-alt { width: 100%; }
+.foto-revisada input { border-radius: 8px; position: relative; }
+.foto-revisada input:checked { background: var(--franja); border-color: var(--tinta); box-shadow: none; }
+.foto-revisada input:checked::after {
+  content: ""; position: absolute; left: 5px; top: 0; width: 7px; height: 13px;
+  border: solid var(--franja-tinta); border-width: 0 3px 3px 0; transform: rotate(45deg);
+}
+.foto-revisada input:focus-visible { border-radius: 8px; }
+.foto-revisada:has(input:checked) { border-color: var(--tinta); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .foto-mini img[src], .foto-det img[src], .foto-grande img[src] { animation: foto-llega 220ms var(--ease); }
+}
+@keyframes foto-llega { from { opacity: 0; } }
+@media (forced-colors: active) {
+  .mira { border-color: CanvasText; outline-color: Canvas; }
+  .foto-revisada input { appearance: auto; }
+  .foto-revisada input:checked::after { display: none; }
+}

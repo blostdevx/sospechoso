@@ -1,0 +1,14 @@
+{
+  "private": true,
+  "type": "module",
+  "description": "Arma la versión de producción de SOSpechoso",
+  "author": "Vigoris Tech",
+  "scripts": {
+    "produccion": "node produccion.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "*",
+    "html-minifier-terser": "^7.2.0",
+    "javascript-obfuscator": "^5.11.0"
+  }
+}

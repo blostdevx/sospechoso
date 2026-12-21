@@ -1,0 +1,35 @@
+# Dependencias y builds
+node_modules/
+dist/
+build/
+.expo/
+
+# Secretos: nunca al repo
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Sistema y editores
+.DS_Store
+*.log
+.vscode/
+.idea/
+/target/
+/app/src-tauri/target/
+
+# Datos de quienes usan la app, respaldos y firmas de Android: nunca al repo
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
+*.sosp
+/datos/
+/respaldos/
+/fotos/
+*.jks
+*.keystore
+*.p12
+keystore.properties
+key.properties

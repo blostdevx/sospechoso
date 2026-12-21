@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="es-CL">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#F3F4F0" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#101317" media="(prefers-color-scheme: dark)">
+  <meta name="description" content="Datos abiertos de SOSpechoso: cuántos avisos hay por semana, por zona de 1 km y por tipo, sin datos de ninguna persona.">
+  <meta name="author" content="Vigoris Tech">
+  <title>Datos abiertos · SOSpechoso</title>
+  <link rel="icon" href="icono.svg" type="image/svg+xml">
+  <link rel="preload" href="fuentes/atkinson-hyperlegible-next-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="estilos.css">
+  <link rel="stylesheet" href="modulos/vigoris.css">
+  <link rel="stylesheet" href="mundo.css">
+  <link rel="stylesheet" href="modulos/comunidad.css">
+</head>
+<body>
+  <a class="saltar" href="#contenido">Saltar al contenido</a>
+  <div class="datos-pagina">
+    <header class="barra">
+      <a class="marca" href="./" aria-label="SOSpechoso, volver a la app">
+        <span class="marca-quiltro" aria-hidden="true"><svg class="quiltro duerme" viewBox="0 0 80 80" aria-hidden="true">
+          <path class="oreja izq" d="M28 28c-8-1-15-9-14-17 1-4 6-4 10 0s7 9 7 14z" fill="#8a5a2b"/>
+          <path class="oreja der" d="M52 28c8-1 15-9 14-17-1-4-6-4-10 0s-7 9-7 14z" fill="#8a5a2b"/>
+          <ellipse cx="40" cy="45" rx="25" ry="23" fill="#d39a5c"/>
+          <ellipse cx="30" cy="41" rx="8.5" ry="7.5" fill="#8a5a2b"/>
+          <ellipse cx="40" cy="55" rx="13" ry="10" fill="#f3dcb8"/>
+          <g class="cerrado" fill="none" stroke="#15181d" stroke-width="2.6" stroke-linecap="round"><path d="M26 42q4 3 8 0"/><path d="M46 42q4 3 8 0"/></g>
+          <ellipse cx="40" cy="51" rx="4.8" ry="3.5" fill="#15181d"/>
+          <path d="M40 54.5V58m-5.5.5q5.5 4 11 0" fill="none" stroke="#15181d" stroke-width="2.2" stroke-linecap="round"/>
+        </svg></span>
+        <span class="palabra"><b>SOS</b>pechoso</span>
+      </a>
+      <a class="btn" href="./">Volver a la app</a>
+    </header>
+
+    <main id="contenido" class="datos-cuerpo" tabindex="-1">
+      <section class="seccion">
+        <h1>Datos abiertos</h1>
+        <p class="datos-entrada">Cuántos avisos hubo cada semana, en cuadrados de 1 km y por tipo: delitos, emergencias, convivencia, mascotas y barrio. Sin textos, sin nombres y sin ubicaciones exactas.</p>
+        <p>Son para juntas de vecinos, municipios, periodistas e investigadores que quieran mirar cómo se usa la app en su barrio.</p>
+      </section>
+
+      <section class="datos-ojo" aria-labelledby="t-ojo">
+        <b id="t-ojo">Muestran dónde se avisa, no dónde es más peligroso.</b>
+        <p>Un barrio con muchos avisos puede ser simplemente un barrio con más vecinos usando la app, o más organizado. Un barrio sin avisos no es necesariamente tranquilo. No uses estos números para ponerle etiqueta a un sector ni a quienes viven ahí.</p>
+      </section>
+
+      <section class="seccion" aria-labelledby="t-bajar">
+        <h2 id="t-bajar">Descargar</h2>
+        <div class="datos-descargas">
+          <a class="btn primario" href="api/v1/datos/semanas.csv" download="sospechoso-semanas.csv">Planilla CSV</a>
+          <a class="btn" href="api/v1/datos/semanas.json">JSON</a>
+        </div>
+        <p class="suave chico">Se actualizan solos. Incluyen las últimas 26 semanas completas: la semana en curso se publica cuando termina.</p>
+      </section>
+
+      <section class="seccion" aria-labelledby="t-cuidamos">
+        <h2 id="t-cuidamos">Cómo cuidamos a las personas</h2>
+        <ul class="principios">
+          <li><b>Sin textos ni identificadores.</b> Solo conteos: nunca lo que escribió alguien, ni códigos de aviso o de teléfono.</li>
+          <li><b>Cuadrados de 1 km.</b> Cada fila usa el centro de un cuadrado de unos 1.000 metros de lado, no el lugar del aviso.</li>
+          <li><b>Mínimo 5 avisos por fila.</b> Si en una semana un cuadrado tiene menos de 5 avisos de un tipo, esa fila no se publica (k-anonimato con k = 5). Así nadie puede reconocer un caso puntual.</li>
+          <li><b>Sin falsas alarmas.</b> Los avisos que los vecinos marcaron como falsa alarma no se cuentan.</li>
+          <li><b>Con retraso.</b> Solo semanas completas, de lunes a domingo en hora UTC.</li>
+        </ul>
+      </section>
+
+      <section class="seccion" aria-labelledby="t-columnas">
+        <h2 id="t-columnas">Qué trae cada fila</h2>
+        <table class="datos-tabla">
+          <thead><tr><th scope="col">Columna</th><th scope="col">Qué es</th></tr></thead>
+          <tbody>
+            <tr><th scope="row"><code>semana</code></th><td>Semana ISO 8601, por ejemplo <code>2026-W50</code>.</td></tr>
+            <tr><th scope="row"><code>inicio</code></th><td>Lunes en que empieza esa semana (AAAA-MM-DD).</td></tr>
+            <tr><th scope="row"><code>lat</code>, <code>lon</code></th><td>Centro del cuadrado de 1 km, con 4 decimales.</td></tr>
+            <tr><th scope="row"><code>familia</code></th><td>Tipo de aviso: <code>delito</code>, <code>emergencia</code>, <code>convivencia</code>, <code>mascotas</code> o <code>barrio</code>.</td></tr>
+            <tr><th scope="row"><code>avisos</code></th><td>Cuántos avisos distintos hubo (5 o más). Varios vecinos avisando lo mismo cuentan como uno.</td></tr>
+          </tbody>
+        </table>
+        <p class="suave chico">Ejemplo de una fila del CSV:</p>
+        <pre class="datos-ejemplo"><code>semana,inicio,lat,lon,familia,avisos
+2026-W50,2026-12-07,-33.4389,-70.6459,delito,6</code></pre>
+        <p class="suave chico">La fila de ejemplo es inventada, solo para mostrar el formato.</p>
+      </section>
+
+      <section class="seccion" aria-labelledby="t-licencia">
+        <h2 id="t-licencia">Licencia</h2>
+        <p>Por confirmar. La propuesta es <b>Creative Commons Atribución 4.0 (CC BY 4.0)</b>: puedes usar, mezclar y publicar los datos, también con fines comerciales, citando la fuente «SOSpechoso».</p>
+        <p class="suave chico">Mientras se confirma, cita la fuente y enlaza esta página. El código de la app es abierto bajo AGPL-3.0.</p>
+      </section>
+
+      <p class="datos-pie">SOSpechoso · Sospechamos de situaciones, no de personas. <a href="./">Volver a la app</a></p>
+      <p class="firma-vt">Software mantenido por la comunidad. Hecho con cariño en Chile por <a href="https://vigoris.tech" rel="noopener">Vigoris Tech</a></p>
+    </main>
+  </div>
+</body>
+</html>

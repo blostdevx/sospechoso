@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Atajo SOS: estación con signo de alerta. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <path
+        android:fillColor="@color/franja"
+        android:strokeColor="@color/tinta"
+        android:strokeWidth="2"
+        android:pathData="M24,3a21,21 0,1 1,0 42a21,21 0,1 1,0 -42z" />
+    <path
+        android:fillColor="@color/tinta"
+        android:pathData="M21.5,12h5v15h-5zM21.5,31h5v5h-5z" />
+</vector>

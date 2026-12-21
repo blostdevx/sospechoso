@@ -1,0 +1,24 @@
+{
+  "name": "SOSpechoso",
+  "short_name": "SOSpechoso",
+  "lang": "es-CL",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f1eee6",
+  "theme_color": "#f1eee6",
+  "description": "Seguridad vecinal abierta y gratuita: sospechamos de situaciones, no de personas.",
+  "icons": [
+    {
+      "src": "icono.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "icono-maskable.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}
