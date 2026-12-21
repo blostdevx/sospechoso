@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Una estación del plano: círculo blanco con anillo de tinta. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="oval">
+    <solid android:color="#FFFFFFFF" />
+    <stroke android:width="5dp" android:color="@color/tinta" />
+    <size android:width="26dp" android:height="26dp" />
+</shape>

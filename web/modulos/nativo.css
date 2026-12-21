@@ -1,0 +1,12 @@
+/* Módulo nativo: dictado y alertas con la app cerrada (solo en la app de Android). */
+
+#nativo-dictar[aria-pressed="true"] { background: var(--alarma-suave); border-color: var(--alarma); }
+#nativo-dictar[aria-pressed="true"] svg.ic { color: var(--alarma); }
+@media (prefers-reduced-motion: no-preference) {
+  #nativo-dictar[aria-pressed="true"] svg.ic { animation: nativo-escucha 1.2s var(--ease) infinite; }
+}
+@keyframes nativo-escucha { 50% { opacity: 0.4; } }
+
+.nativo-estado { display: flex; gap: 12px; align-items: flex-start; }
+.nativo-estado svg.ic { color: var(--ok); margin-top: 2px; }
+.nativo-pasos { display: grid; gap: 6px; margin: 0; padding-left: 1.4em; }

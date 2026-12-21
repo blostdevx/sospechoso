@@ -1,0 +1,25 @@
+[workspace]
+resolver = "3"
+members = ["crates/core", "crates/ai", "crates/server"]
+# La app Android es un workspace aparte: así `cargo test --workspace` no compila Tauri.
+exclude = ["app/src-tauri"]
+
+[workspace.package]
+edition = "2024"
+license = "AGPL-3.0-or-later"
+version = "0.1.0"
+rust-version = "1.94.1"
+
+# Argon2id sin optimizar tarda segundos: las pruebas lo compilan optimizado.
+[profile.dev.package.argon2]
+opt-level = 3
+
+[profile.dev.package.blake2]
+opt-level = 3
+
+[profile.release]
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = true
+opt-level = 3

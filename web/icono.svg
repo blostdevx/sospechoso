@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <title>SOSpechoso</title>
+  <clipPath id="c"><rect width="512" height="512" rx="112"/></clipPath>
+  <g clip-path="url(#c)">
+    <rect width="512" height="512" fill="#ffd21f"/>
+    <rect x="228" y="0" width="56" height="256" fill="#15181d"/>
+    <rect x="228" y="392" width="56" height="44" rx="10" fill="#15181d"/>
+    <rect x="228" y="468" width="56" height="60" rx="10" fill="#15181d"/>
+    <circle cx="256" cy="256" r="124" fill="#15181d"/>
+    <circle cx="256" cy="256" r="62" fill="#ffd21f"/>
+  </g>
+</svg>

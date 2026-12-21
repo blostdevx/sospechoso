@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Modo oscuro de web/estilos.css: --suelo y --placa. -->
+    <color name="barra_arriba">#FF101317</color>
+    <color name="barra_abajo">#FF1C2128</color>
+</resources>

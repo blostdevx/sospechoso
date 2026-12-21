@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="es-CL">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#F3F4F0" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#101317" media="(prefers-color-scheme: dark)">
+  <meta name="description" content="Panel para revisar avisos denunciados, apelaciones y cuentas oficiales.">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta name="author" content="Vigoris Tech">
+  <title>Panel de moderación · SOSpechoso</title>
+  <link rel="icon" href="icono.svg" type="image/svg+xml">
+  <link rel="preload" href="fuentes/atkinson-hyperlegible-next-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="estilos.css">
+  <link rel="stylesheet" href="modulos/vigoris.css">
+  <link rel="stylesheet" href="mundo.css">
+  <link rel="stylesheet" href="operador.css">
+</head>
+<body class="op-pagina">
+  <a class="saltar" href="#contenido">Saltar al contenido</a>
+  <header class="barra op-barra">
+    <a class="marca" href="./" aria-label="SOSpechoso, volver a la app"><span class="palabra"><b>SOS</b>pechoso</span></a>
+    <span class="op-lugar">Moderación</span>
+    <a class="btn" href="transparencia.html">Informe público</a>
+    <button class="btn" type="button" id="op-salir" hidden>Salir</button>
+  </header>
+  <main id="contenido" class="op-cuerpo" tabindex="-1">
+    <section id="op-acceso" class="op-acceso" aria-labelledby="op-t-acceso">
+      <h1 id="op-t-acceso">Panel de moderación</h1>
+      <p>Para quienes revisan los avisos que los vecinos denunciaron. Si llegaste aquí por error, <a href="./">vuelve a la app</a>.</p>
+      <form id="op-acceso-form" class="op-form op-placa">
+        <div class="campo">
+          <label for="op-clave">Clave del panel</label>
+          <input id="op-clave" name="clave" type="password" required autocomplete="off" spellcheck="false" aria-describedby="op-clave-ay">
+          <p class="suave chico" id="op-clave-ay">Queda guardada solo en esta pestaña y se olvida al cerrarla.</p>
+        </div>
+        <p class="op-error" id="op-acceso-error" role="alert" hidden></p>
+        <div><button class="btn primario" type="submit">Entrar</button></div>
+      </form>
+    </section>
+    <section id="op-panel" class="op-panel" hidden aria-labelledby="op-t-panel">
+      <h1 id="op-t-panel" tabindex="-1">Panel de moderación</h1>
+      <div class="op-pestanas" role="tablist" aria-label="Secciones del panel">
+        <button type="button" role="tab" id="tab-cola" data-pestana="cola" aria-controls="op-vista" aria-selected="true">En revisión <span class="op-cuenta" id="op-n-cola" hidden></span></button>
+        <button type="button" role="tab" id="tab-apelaciones" data-pestana="apelaciones" aria-controls="op-vista" aria-selected="false" tabindex="-1">Apelaciones <span class="op-cuenta" id="op-n-apelaciones" hidden></span></button>
+        <button type="button" role="tab" id="tab-oficiales" data-pestana="oficiales" aria-controls="op-vista" aria-selected="false" tabindex="-1">Cuentas oficiales</button>
+        <button type="button" role="tab" id="tab-defensa" data-pestana="defensa" aria-controls="op-vista" aria-selected="false" tabindex="-1">Defensa</button>
+        <button type="button" role="tab" id="tab-registro" data-pestana="registro" aria-controls="op-vista" aria-selected="false" tabindex="-1">Registro</button>
+      </div>
+      <div id="op-vista" class="op-vista" role="tabpanel" tabindex="0" aria-labelledby="tab-cola"></div>
+    </section>
+    <p id="op-anuncio" class="op-anuncio" role="status" aria-live="polite"></p>
+    <p class="firma-vt">Software mantenido por la comunidad. Hecho con cariño en Chile por <a href="https://vigoris.tech" rel="noopener">Vigoris Tech</a></p>
+  </main>
+  <script src="operador.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+/* Firma de Vigoris Tech y sus sorpresas. */
+.firma-vt { display: flex; flex-wrap: wrap; align-items: center; gap: 0 6px; margin: 16px 0 0; color: var(--tinta-2); font-size: 0.85rem; }
+.firma-vt a { display: inline-flex; align-items: center; min-height: 44px; color: var(--tinta); font-weight: 700; }
+.firma-quiltro { display: inline-grid; place-items: center; min-width: 48px; min-height: 48px; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
+.firma-quiltro .quiltro { width: 35px; height: 28px; }
+.vt-paseo { position: fixed; left: 0; right: 0; bottom: calc(var(--alto-nav, 0px) + 12px); height: 48px; z-index: 5; pointer-events: none; overflow: hidden; border-bottom: 4px dashed var(--tinta-2); }
+.vt-paseo .quiltro { position: absolute; left: 0; bottom: 0; width: 55px; height: 44px; animation: vt-corre 5s linear both; }
+@keyframes vt-corre { from { transform: translateX(-60px); } to { transform: translateX(100vw); } }
+@media (prefers-reduced-motion: reduce) { .vt-paseo { display: none; } }

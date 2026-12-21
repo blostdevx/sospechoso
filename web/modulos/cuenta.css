@@ -1,0 +1,34 @@
+/* Cuenta, MFA y administración */
+.cta-cab { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 14px; align-items: start; }
+.cta-cab h1 { font-size: 1.6rem; }
+.cta-escudo { display: grid; place-items: center; width: 44px; height: 44px; flex: none; border-radius: 50%; background: var(--invertido); color: var(--invertido-tinta); }
+.cta-cab .cta-escudo { width: 56px; height: 56px; background: var(--franja); color: var(--franja-tinta); border: 2px solid var(--tinta); }
+.cta-escudo svg.ic { width: 22px; height: 22px; }
+.cta-caja { display: grid; gap: 14px; }
+.cta-form { display: grid; gap: 12px; }
+.cta-form .campo { display: grid; gap: 4px; }
+.cta-o { display: flex; align-items: center; gap: 10px; color: var(--tinta-2); font-size: 0.86rem; }
+.cta-o::before, .cta-o::after { content: ""; flex: 1; height: 1px; background: var(--regla); }
+.cta-error { margin: 0; min-height: 1.2em; color: var(--alarma); font-weight: 700; }
+.cta-error:empty { min-height: 0; }
+.cta-opciones { display: grid; gap: 10px; }
+.cta-opcion { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 12px; align-items: start; width: 100%; padding: 14px; text-align: left; color: var(--tinta); background: var(--placa); border: 2px solid var(--regla); border-radius: 16px; cursor: pointer; }
+.cta-opcion:hover { border-color: var(--tinta); }
+.cta-opcion > span:last-child { display: grid; gap: 2px; }
+.cta-pasos { margin: 0; padding-left: 1.2em; display: grid; gap: 4px; color: var(--tinta-2); }
+.cta-totp { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 16px; align-items: center; }
+.cta-qr { width: 168px; height: 168px; padding: 8px; background: #fff; border-radius: 12px; border: 2px solid var(--tinta); }
+.cta-secreto { font-size: 1.05rem; font-weight: 800; letter-spacing: 0.06em; word-break: break-all; margin: 2px 0 10px; }
+@media (max-width: 479px) { .cta-totp { grid-template-columns: 1fr; justify-items: start; } }
+.cta-codigos { margin: 0; padding: 14px 14px 14px 2.6em; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17em), 1fr)); gap: 6px 18px; background: var(--placa); border: 2px dashed var(--tinta-2); border-radius: 14px; font-size: 1.02rem; font-weight: 800; letter-spacing: 0.04em; }
+.cta-fila { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.cta-yo { display: grid; gap: 12px; }
+.cta-yo h2 { font-size: 1.25rem; }
+.cta-lista { display: grid; gap: 8px; }
+.cta-item { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 12px; background: var(--placa); border: 2px solid var(--regla); border-radius: 14px; }
+.cta-item > span:nth-child(2) { display: grid; gap: 2px; min-width: 0; }
+.cta-item .estados { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.cta-rec summary { cursor: pointer; font-weight: 700; padding: 8px 0; }
+.cta-x { margin-left: 4px; padding: 0 4px; border: 0; background: transparent; color: inherit; font: inherit; font-weight: 800; cursor: pointer; }
+.btn.peligro { color: var(--alarma); border-color: var(--alarma); }
+.cta-aud { margin: 0; padding-left: 1.2em; display: grid; gap: 6px; max-height: 420px; overflow: auto; }

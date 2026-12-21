@@ -1,0 +1,139 @@
+/* Panel de moderación, informe de transparencia y borrado con código.
+   Son páginas aparte de la app y usan los tokens de estilos.css. */
+.op-pagina { min-height: 100dvh; background: var(--suelo); color: var(--tinta); }
+.op-pagina [hidden] { display: none !important; }
+.op-pagina .barra { margin-left: 0; }
+.op-lugar { font-weight: 800; color: var(--tinta-2); margin-right: auto; }
+.op-barra:has(.op-lugar) .marca { margin-right: 0; }
+.op-barra .btn { white-space: nowrap; }
+@media (max-width: 559px) {
+  .op-lugar { display: none; }
+  .op-barra:has(.op-lugar) .marca { margin-right: auto; }
+  .op-barra .btn { padding-inline: 12px; }
+}
+
+.op-cuerpo { width: min(100%, 1000px); margin: 0 auto; padding: 24px 16px 72px; display: grid; gap: 24px; align-content: start; }
+.op-cuerpo.angosto { width: min(100%, 640px); }
+.op-cuerpo:focus, .op-cuerpo h1:focus { outline: none; }
+.op-cuerpo h1 { margin: 0; font-size: clamp(1.7rem, 1.2rem + 2vw, 2.3rem); line-height: 1.1; text-wrap: balance; }
+.op-cuerpo h2 { margin: 0; font-size: 1.3rem; line-height: 1.2; }
+.op-cuerpo h3 { margin: 0; font-size: 1.1rem; line-height: 1.25; }
+.op-cuerpo p { margin: 0; max-width: 68ch; }
+.op-intro, .op-bloque, .op-panel, .op-acceso { display: grid; gap: 12px; }
+.op-entrada { font-size: 1.12rem; }
+
+.op-placa { display: grid; gap: 14px; padding: 18px; background: var(--placa); border: 1px solid var(--regla); border-radius: var(--radio); }
+.op-form { display: grid; gap: 16px; }
+.op-form fieldset { display: grid; gap: 8px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.op-form legend { margin-bottom: 8px; padding: 0; font-weight: 800; }
+.op-opcion-txt { display: grid; gap: 2px; }
+.op-error { color: var(--alarma); font-weight: 700; }
+.op-acciones { display: flex; flex-wrap: wrap; gap: 10px; }
+.op-peligro { border-color: var(--alarma); color: var(--alarma); }
+.op-peligro:hover { background: var(--alarma-suave); }
+.op-check { display: flex; gap: 12px; align-items: flex-start; font-weight: 700; cursor: pointer; }
+.op-check input { flex: none; width: 24px; height: 24px; margin: 2px 0 0; accent-color: var(--tinta); }
+
+/* pestañas del panel */
+.op-pestanas { display: flex; gap: 4px; overflow-x: auto; border-bottom: 2px solid var(--regla); scrollbar-width: thin; }
+.op-pestanas [role="tab"] {
+  flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: var(--toque); margin-bottom: -2px; padding: 0 14px;
+  border: 0; border-bottom: 4px solid transparent; background: none; color: var(--tinta-2); font: inherit; font-weight: 800; cursor: pointer;
+}
+.op-pestanas [role="tab"]:hover { color: var(--tinta); }
+.op-pestanas [aria-selected="true"] { color: var(--tinta); border-bottom-color: var(--tinta); }
+.op-cuenta {
+  display: inline-grid; place-items: center; min-width: 1.7em; height: 1.7em; padding: 0 6px; border-radius: 999px;
+  background: var(--franja); color: var(--franja-tinta); font-size: 0.82rem; font-variant-numeric: tabular-nums;
+}
+.op-vista { display: grid; gap: 18px; padding-top: 6px; }
+.op-vista:focus { outline: none; }
+.op-vista:focus-visible { outline: 3px solid var(--tinta); outline-offset: 6px; border-radius: 4px; }
+
+/* casos de la cola y de las apelaciones */
+.op-lista { display: grid; gap: 16px; margin: 0; padding: 0; list-style: none; }
+.op-caso {
+  --linea: var(--regla);
+  position: relative; display: grid; gap: 14px; padding: 18px 18px 18px 30px;
+  background: var(--placa); border: 1px solid var(--regla); border-radius: var(--radio);
+}
+.op-caso::before { content: ""; position: absolute; top: 18px; bottom: 18px; left: 12px; width: 6px; border-radius: 3px; background: var(--linea); }
+.op-caso.fam-delito { --linea: var(--l-delito); }
+.op-caso.fam-emergencia { --linea: var(--l-emergencia); }
+.op-caso.fam-convivencia { --linea: var(--l-convivencia); }
+.op-caso.fam-mascotas { --linea: var(--l-mascotas); }
+.op-caso.fam-barrio { --linea: var(--l-barrio); }
+.op-caso-cab { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+.op-id { color: var(--tinta-2); font-size: 0.86rem; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.op-chip {
+  display: inline-flex; align-items: center; min-height: 32px; padding: 0 12px; border: 2px solid var(--regla);
+  border-radius: 999px; font-size: 0.88rem; font-weight: 800; white-space: nowrap;
+}
+.op-chip.s-en_revision { border-color: var(--tinta); background: var(--franja); color: var(--franja-tinta); }
+.op-chip.s-retirado { border-color: var(--alarma); color: var(--alarma); }
+.op-chip.s-restaurado { border-color: var(--ok); color: var(--ok); }
+.op-linea { font-size: 0.94rem; }
+.op-texto, .op-cita {
+  margin: 0; padding: 12px 14px; border: 1px solid var(--regla); border-radius: 12px;
+  background: var(--suelo); white-space: pre-wrap; overflow-wrap: anywhere;
+}
+.op-cita { display: grid; gap: 6px; border: 2px solid var(--tinta); white-space: normal; }
+.op-sub { margin: 0 0 8px; font-size: 0.94rem; color: var(--tinta-2); }
+.op-cita .op-sub { margin: 0; }
+.op-datos { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin: 0; }
+.op-datos div { display: grid; gap: 2px; }
+.op-datos dt { color: var(--tinta-2); font-size: 0.86rem; font-weight: 700; }
+.op-datos dd { margin: 0; font-weight: 800; font-variant-numeric: tabular-nums; }
+.op-denuncias { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.op-denuncias li { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 12px; border-radius: 999px; background: var(--suelo-2); font-weight: 700; }
+.op-denuncias b { font-variant-numeric: tabular-nums; }
+.op-previa { padding-top: 10px; border-top: 1px solid var(--regla); }
+.op-form-caja:empty { display: none; }
+.op-vacio { padding: 32px 18px; border: 2px dashed var(--regla); border-radius: var(--radio); color: var(--tinta-2); text-align: center; max-width: none !important; }
+
+/* cuentas oficiales y registro */
+.op-filas, .op-registro { display: grid; margin: 0; padding: 0; list-style: none; }
+.op-filas li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; padding: 14px 0; border-bottom: 1px solid var(--regla); }
+.op-fila-txt { display: grid; gap: 2px; }
+.op-confirma { display: grid; gap: 10px; flex-basis: 100%; padding: 14px; border: 2px solid var(--alarma); border-radius: 14px; background: var(--alarma-suave); }
+.op-codigo {
+  padding: 14px 16px; border: 2px solid var(--tinta); border-radius: 14px; background: var(--suelo);
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: clamp(1.3rem, 1rem + 2vw, 1.9rem); font-weight: 800;
+  letter-spacing: 0.06em; overflow-wrap: anywhere; user-select: all;
+}
+.op-nuevo:focus { outline: 3px solid var(--tinta); outline-offset: 3px; }
+.op-registro li { display: grid; gap: 4px; padding: 14px 0; border-bottom: 1px solid var(--regla); }
+.op-reg-cab { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
+.op-anuncio:empty { display: none; }
+.op-anuncio {
+  position: sticky; bottom: calc(16px + env(safe-area-inset-bottom)); justify-self: center; max-width: min(100%, 560px) !important;
+  padding: 12px 18px; border-radius: 14px; background: var(--invertido); color: var(--invertido-tinta); font-weight: 700; box-shadow: var(--sombra);
+}
+
+/* informe de transparencia */
+.op-cifras { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
+.op-cifra { display: grid; gap: 4px; align-content: start; padding: 16px; background: var(--placa); border: 1px solid var(--regla); border-radius: var(--radio); }
+.op-cifra b { font-size: 2rem; line-height: 1; font-variant-numeric: tabular-nums; }
+.op-cifra span { font-weight: 700; }
+.op-semanas { display: grid; gap: 10px; }
+.op-semana { background: var(--placa); border: 1px solid var(--regla); border-radius: var(--radio); }
+.op-semana summary {
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; min-height: 56px; padding: 14px 18px;
+  font-weight: 800; cursor: pointer; list-style-position: inside;
+}
+.op-semana summary .suave { font-weight: 600; }
+.op-semana[open] summary { border-bottom: 1px solid var(--regla); }
+.op-semana summary:focus-visible { outline: 3px solid var(--tinta); outline-offset: 2px; border-radius: var(--radio); }
+.op-semana-cuerpo { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 18px 24px; padding: 16px 18px 20px; }
+.op-grupo { display: grid; gap: 8px; align-content: start; }
+.op-grupo h3 { font-size: 1rem; }
+.op-desglose { display: grid; margin: 0; }
+.op-desglose div { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--regla); }
+.op-desglose dd { margin: 0; font-weight: 800; font-variant-numeric: tabular-nums; }
+.op-puntos { display: grid; gap: 10px; margin: 0; padding-left: 1.2em; max-width: 72ch; }
+
+@media (min-width: 760px) {
+  .op-cuerpo { padding: 36px 24px 80px; }
+  .op-caso { padding: 22px 24px 22px 36px; }
+  .op-caso::before { left: 16px; }
+}

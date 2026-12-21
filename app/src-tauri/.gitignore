@@ -1,0 +1,5 @@
+# Compilación de Cargo
+/target/
+
+# Esquemas que regenera tauri-build en cada compilación
+/gen/schemas

@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="es-CL">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#F3F4F0" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#101317" media="(prefers-color-scheme: dark)">
+  <meta name="description" content="Qué datos guarda SOSpechoso, para qué y por cuánto tiempo.">
+  <meta name="author" content="Vigoris Tech">
+  <title>Política de privacidad · SOSpechoso</title>
+  <link rel="icon" href="icono.svg" type="image/svg+xml">
+  <link rel="preload" href="fuentes/atkinson-hyperlegible-next-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="estilos.css">
+  <link rel="stylesheet" href="modulos/vigoris.css">
+  <link rel="stylesheet" href="mundo.css">
+</head>
+<body>
+  <a class="saltar" href="#contenido">Saltar al contenido</a>
+  <div class="doc">
+    <header class="barra">
+      <a class="marca" href="./" aria-label="SOSpechoso, volver a la app">
+        <span class="marca-quiltro" aria-hidden="true"><svg class="quiltro duerme" viewBox="0 0 80 80" aria-hidden="true">
+          <path class="oreja izq" d="M28 28c-8-1-15-9-14-17 1-4 6-4 10 0s7 9 7 14z" fill="#8a5a2b"/>
+          <path class="oreja der" d="M52 28c8-1 15-9 14-17-1-4-6-4-10 0s-7 9-7 14z" fill="#8a5a2b"/>
+          <ellipse cx="40" cy="45" rx="25" ry="23" fill="#d39a5c"/>
+          <ellipse cx="30" cy="41" rx="8.5" ry="7.5" fill="#8a5a2b"/>
+          <ellipse cx="40" cy="55" rx="13" ry="10" fill="#f3dcb8"/>
+          <g class="cerrado" fill="none" stroke="#15181d" stroke-width="2.6" stroke-linecap="round"><path d="M26 42q4 3 8 0"/><path d="M46 42q4 3 8 0"/></g>
+          <ellipse cx="40" cy="51" rx="4.8" ry="3.5" fill="#15181d"/>
+          <path d="M40 54.5V58m-5.5.5q5.5 4 11 0" fill="none" stroke="#15181d" stroke-width="2.2" stroke-linecap="round"/>
+        </svg></span>
+        <span class="palabra"><b>SOS</b>pechoso</span>
+      </a>
+      <a class="btn" href="./"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>Volver</a>
+    </header>
+
+    <main id="contenido" class="documento" tabindex="-1">
+      <header>
+        <h1>Política de privacidad</h1>
+        <p class="suave">Versión del 20 de diciembre de 2026.</p>
+      </header>
+      <div class="franja-aviso" role="note"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/></svg><p><b>Borrador por revisar con un abogado.</b> SOSpechoso es software libre y cada servidor lo opera alguien distinto. Quien opere este servidor debe completar lo marcado entre corchetes, revisarlo con un abogado y recién ahí publicarlo como definitivo.</p></div>
+
+      <section aria-labelledby="corto">
+        <h2 id="corto">En corto</h2>
+        <ol class="reglas">
+          <li><b>No te pedimos nombre, correo ni teléfono.</b><span>Tu app se reconoce con un código al azar. Crear una cuenta es opcional y tampoco los pide.</span></li>
+          <li><b>Tu ubicación exacta no sale del teléfono.</b><span>Al servidor llega redondeada a unos 100 m.</span></li>
+          <li><b>Sin publicidad ni rastreadores.</b><span>No vendemos datos ni los usamos para publicidad.</span></li>
+          <li><b>Lo que avisas se desvincula de ti.</b><span>A más tardar 30 días después de que el aviso se cierra.</span></li>
+          <li><b>Puedes borrar todo cuando quieras.</b><span>En Yo, con Borrar mis datos, o con tu código de borrado aunque pierdas el teléfono.</span></li>
+        </ol>
+      </section>
+
+      <section aria-labelledby="quien">
+        <h2 id="quien">Quién responde por tus datos</h2>
+        <p>SOSpechoso es software libre: cualquier persona u organización puede instalar su propio servidor. Por eso responde por tus datos quien opera el servidor al que se conecta tu app, no quienes escriben el código.</p>
+        <p>Contacto del operador de este servidor: <span class="marcador">[correo de contacto del operador]</span></p>
+      </section>
+
+      <section aria-labelledby="que">
+        <h2 id="que">Qué guardamos y para qué</h2>
+        <dl class="lista-datos">
+          <div><dt>Huella del código de tu dispositivo</dt>
+            <dd>La primera vez que usas la app, el servidor crea un código al azar que queda guardado en tu teléfono. El servidor guarda solo su huella (un hash SHA-256), no el código. Sirve para reconocer tu app sin saber quién eres, para que nadie vote dos veces y para frenar abusos.</dd></div>
+          <div><dt>Puntos e historial de aciertos</dt>
+            <dd>Cuántos de tus avisos se confirmaron, cuántas falsas alarmas detectaste y cosas así. Sirven para tus niveles y para que la palabra de quien acierta pese un poco más.</dd></div>
+          <div><dt>Ubicación de los avisos</dt>
+            <dd>Tu app redondea tu ubicación a unos 100 m antes de enviarla, y el servidor guarda el centro de una celda de unos 100 m, nunca un punto exacto. Para mostrarte tu cuadra, la app envía tu ubicación redondeada; el servidor la usa para responder y no la guarda.</dd></div>
+          <div><dt>Texto de los avisos</dt>
+            <dd>Lo que publicas, después de pasar por el filtro que tapa datos personales. Se muestra a los vecinos cercanos sin tu nombre ni tu código.</dd></div>
+          <div><dt>Votos</dt>
+            <dd>Si marcaste «Lo vi», «Falsa alarma» o «Ya pasó» en un aviso. Sirven para confirmar o descartar avisos y para calcular tus aciertos. Al votar, la app manda tu ubicación redondeada para saber si estás cerca: el servidor la compara, anota solo si tu voto pesa completo o no, y la olvida.</dd></div>
+          <div><dt>Denuncias</dt>
+            <dd>Que tu código denunció un aviso y con qué motivo. Cuando se juntan denuncias suficientes de vecinos con historia en la app (3, o más si muchos lo confirmaron), se oculta para todos y queda en revisión: una persona lo restaura o lo retira, y quien lo publicó ve el motivo y puede apelar. Nunca mostramos quién denunció.</dd></div>
+          <div><dt>Bloqueos</dt>
+            <dd>El par «este código no quiere ver los avisos de este otro código». El servidor lo usa solo para ocultarte esos avisos. La otra persona no se entera y nadie más ve a quién bloqueaste.</dd></div>
+          <div><dt>Términos que aceptaste</dt>
+            <dd>La versión de los términos y el día en que la aceptaste, para poder demostrar que diste tu consentimiento.</dd></div>
+          <div><dt>Día de tu último uso</dt>
+            <dd>Solo el día, no la hora, y se actualiza como mucho una vez al día. Sirve para borrar todo si pasan 13 meses sin que abras la app.</dd></div>
+          <div><dt>Revisiones y apelaciones</dt>
+            <dd>Si el equipo de moderación revisó un aviso tuyo, guardamos la decisión, su motivo y la nota que te dejó. Si apelaste, guardamos tu texto y la respuesta. Quien modera ve el texto del aviso y cuántas denuncias tiene por motivo, nunca quién denunció ni el código de quien publicó.</dd></div>
+          <div><dt>Código de borrado</dt>
+            <dd>Si creas uno, guardamos solo su huella (SHA-256), no el código. Sirve para borrar todo sin el teléfono.</dd></div>
+          <div><dt>Cuentas oficiales</dt>
+            <dd>Solo para municipios y servicios vinculados con un código de un solo uso: el nombre de la institución, desde cuándo y sus avisos programados (tipo, horario, zona y detalle). Los avisos programados se borran 7 días después de terminar.</dd></div>
+        </dl>
+        <p>Tu dirección IP se usa en la memoria del servidor para frenar ataques, y se olvida a más tardar dos horas después de su último uso. Sin una cuenta, la IP no se guarda en la base de datos.</p>
+      <p><b>Huella de red contra bots.</b> Junto a cada aviso, voto o denuncia guardamos un código que permite ver si varios teléfonos opinaron sobre el mismo aviso desde la misma conexión. Se calcula con una clave que vive solo en la memoria del servidor y cambia cada vez que se reinicia, y es distinto en cada aviso. No sirve para saber tu IP ni para seguirte de un aviso a otro. Se borra junto con el vínculo entre tu código y el aviso.</p>
+      </section>
+
+      <section aria-labelledby="funciones">
+        <h2 id="funciones">Lo que guarda cada función</h2>
+        <p>Algunas funciones todavía están en construcción. Esta lista sale de lo que hace el código hoy y la actualizamos cuando cambia.</p>
+        <dl class="lista-datos">
+          <div><dt>Fotos en los avisos</dt>
+            <dd>Solo quien avisó puede subirlas, hasta 3 por aviso. El teléfono las achica y les quita la ubicación y otros metadatos, y tú tapas caras, patentes y números de casa antes de subirlas. Se borran un día después de cerrado el aviso y, como máximo, a los 30 días.</dd></div>
+          <div><dt>Novedades y mensajes «La vi»</dt>
+            <dd>Las novedades bajo un aviso pasan por el mismo filtro y se borran con el aviso. Los mensajes sobre una mascota le llegan solo a quien la avisó y se borran a los 30 días.</dd></div>
+          <div><dt>Feria del barrio</dt>
+            <dd>Tus publicaciones, conversaciones, agradecimientos, reportes y bloqueos, con la ubicación en celdas de unos 100 m. Las publicaciones vencen a los 7 días y se borran 30 días después de cerrarse o vencer.</dd></div>
+          <div><dt>Grupos de vecinos</dt>
+            <dd>A qué grupos perteneces, el alias que elegiste en cada uno, los anuncios y las sirenas. Las sirenas se borran a los 30 días y los anuncios a los 90.</dd></div>
+          <div><dt>Alertas con la app cerrada</dt>
+            <dd>Si las activas: la dirección de entrega de tu navegador o teléfono, hasta 6 zonas redondeadas a unos 100 m, las líneas que quieres recibir y tu horario tranquilo. Se borran si las apagas o tras 90 días sin abrir la app.</dd></div>
+          <div><dt>Llegué bien</dt>
+            <dd>Mientras dura un viaje compartido, solo la última ubicación redondeada a unos 100 m y la huella de la clave del enlace. Todo se borra una hora después de terminar.</dd></div>
+          <div><dt>Mapa en vivo</dt>
+            <dd>Las zonas de tus lugares se usan en memoria mientras la app está abierta y no se guardan.</dd></div>
+        </dl>
+      </section>
+
+      <section aria-labelledby="cuenta">
+      <h2 id="cuenta">Si creas una cuenta (opcional)</h2>
+      <p>Para usar la app no necesitas cuenta. Existe para recuperar tu acceso en otro teléfono y para quienes moderan, y solo aparece si el operador la activa. No pide nombre, correo, teléfono, RUT ni foto del carné.</p>
+      <dl class="lista-datos">
+        <div><dt>Con qué entras</dt>
+        <dd>El nombre de usuario que inventes (no uses el tuyo), una huella lenta de tu contraseña (Argon2id), la parte pública de tus llaves de acceso, la clave de tu app de códigos, cifrada, y las huellas de tus códigos de recuperación. Nunca vemos tu contraseña guardada ni tu cara o huella dactilar: esas no salen del teléfono.</dd></div>
+        <div><dt>Sesiones y teléfonos vinculados</dt>
+        <dd>Qué teléfonos vinculaste y qué sesiones están abiertas, para que puedas cerrarlas. Duran como máximo 24 horas.</dd></div>
+        <div><dt>Registro de seguridad</dt>
+        <dd>Entradas, intentos fallidos y cambios de seguridad, con la fecha y solo el comienzo de tu dirección IP. Se borra a los 90 días; los intentos, a los 7.</dd></div>
+      </dl>
+      <p>Ojo: una cuenta une tus teléfonos entre sí. Si no la necesitas, sin cuenta guardamos menos.</p>
+    </section>
+
+    <section aria-labelledby="telefono">
+        <h2 id="telefono">Lo que queda solo en tu teléfono</h2>
+        <ul>
+          <li>Tu ubicación exacta. Solo sale del teléfono si tú la mandas por SMS a tus contactos de confianza desde SOS.</li>
+          <li>Tus contactos de confianza.</li>
+          <li>Tus ajustes, los avisos que esperan señal y la lista de avisos que publicaste o denunciaste.</li>
+          <li>La fecha en que aceptaste las reglas. El servidor guarda además la versión y el día, para poder demostrarlo.</li>
+        </ul>
+      </section>
+
+      <section aria-labelledby="cuanto">
+        <h2 id="cuanto">Cuánto tiempo los guardamos</h2>
+        <p>Un aviso se cierra cuando se resuelve, cuando los vecinos lo marcan como falsa alarma o cuando pasa un tiempo sin novedades: 12 horas en delitos, emergencias y convivencia; 7 días en mascotas, y 30 días en temas del barrio.</p>
+        <dl class="lista-datos">
+          <div><dt>Vínculo entre tu código y tus avisos, votos y denuncias</dt>
+            <dd>Se borra a más tardar 30 días después de que el aviso se cierra. Desde ahí, nada une ese aviso contigo.</dd></div>
+          <div><dt>El aviso: texto, celda de unos 100 m y conteos</dt>
+            <dd>Se borra 180 días después de su última novedad. Mientras tanto sirve para el resumen semanal del barrio.</dd></div>
+          <div><dt>Huella de tu código, puntos, historial y lo de cada función</dt>
+            <dd>Hasta que borres tus datos o pasen 13 meses sin que abras la app. Ahí se borra todo lo asociado a tu código, como si hubieras tocado Borrar mis datos.</dd></div>
+          <div><dt>Términos aceptados y código de borrado</dt>
+            <dd>Mientras exista tu código; se borran con él.</dd></div>
+          <div><dt>Apelaciones</dt>
+            <dd>Igual que el vínculo con tus avisos: se borran a más tardar 30 días después de que el aviso se cierra.</dd></div>
+          <div><dt>Registro de decisiones de moderación</dt>
+            <dd>Un año. Dice qué se decidió sobre qué aviso y por qué, sin tu código.</dd></div>
+          <div><dt>Cifras de moderación</dt>
+            <dd>Solo conteos por semana, sin textos ni códigos de nadie. Se publican en el <a href="transparencia.html">informe de transparencia</a>.</dd></div>
+          <div><dt>Bloqueos</dt>
+            <dd>Hasta que tú o la otra persona borren sus datos.</dd></div>
+          <div><dt>Tu dirección IP</dt>
+            <dd>Solo en memoria; se olvida a más tardar dos horas después de su último uso. Si tienes cuenta, su comienzo queda 90 días en el registro de seguridad.</dd></div>
+        <div><dt>Copias de respaldo</dt>
+        <dd>Si el operador las activa, son copias cifradas de la base de datos que se reemplazan solas. Lo que borras desaparece al instante del servidor, y de las copias cuando la última se reemplaza: <span class="marcador">[días que duran los respaldos]</span>. Si hubiera que restaurar una, el operador debe repetir los borrados que conozca.</dd></div>
+        </dl>
+      </section>
+
+      <section aria-labelledby="publicidad">
+        <h2 id="publicidad">Sin publicidad ni rastreadores</h2>
+        <p>La app no tiene publicidad, analítica ni rastreadores de terceros, y no vende datos. Las letras, los íconos y los estilos vienen del mismo servidor. Las llamadas al 133, 131 y 132 las hace tu teléfono directamente.</p>
+        <p>Si la app te muestra un mapa con calles, las imágenes del mapa pueden venir de un servicio de mapas externo. Ese servicio ve tu dirección IP y la zona que estás mirando, pero no tu código ni tus avisos.</p>
+        <p>Si el operador pone el servidor detrás de otros programas, como un proxy o un servicio de hosting, esos programas pueden guardar registros técnicos propios, como la dirección IP. Pregúntale al operador.</p>
+        <p>Dónde está este servidor: <span class="marcador">[país donde se guardan los datos]</span>. Si está fuera de Chile, usar la app implica una <b>transferencia internacional de datos</b>.</p>
+      </section>
+
+      <section aria-labelledby="ia">
+        <h2 id="ia">La IA es opcional y viene apagada</h2>
+        <p>El servidor trae un asistente que ordena el texto de un aviso. Viene apagado: sin él, la app ordena con reglas propias y no envía nada a nadie.</p>
+        <p>Si el operador lo enciende, cuando tocas «Ordenar mi texto» o publicas sin elegir categoría, el texto que escribiste (con teléfonos, RUT, correos y patentes ya tapados) y la categoría que elegiste se envían a la empresa que ofrece la IA. Este servidor usa: <span class="marcador">[proveedor de IA o ninguno]</span>. Si esa empresa está fuera de Chile, es una <b>transferencia internacional de datos</b>. Nunca se envía tu ubicación ni tu código. Sabrás que está encendida porque la propuesta dice «Propuesta de la IA».</p>
+        <p>La IA solo propone: tú decides si usas su versión, y lo que se publica pasa igual por el filtro de reglas.</p>
+      </section>
+
+      <section aria-labelledby="borrar">
+        <h2 id="borrar">Cómo borrar todo</h2>
+        <ol>
+          <li>Abre <b>Yo</b>.</li>
+          <li>En <b>Tu privacidad</b>, toca <b>Borrar</b> junto a «Borrar mis datos».</li>
+          <li>Toca otra vez para confirmar.</li>
+        </ol>
+        <p><b>Sin el teléfono:</b> en Yo, Tus datos, crea un código de borrado y anótalo. Si pierdes el teléfono, escríbelo en la <a href="borrar.html">página de borrado</a> y se borra todo igual que con el botón.</p>
+        <p>En el servidor se borran la huella de tu código, tus puntos, tu historial, tus votos, el vínculo con tus avisos, tus denuncias y los bloqueos en ambas direcciones: los que hiciste y los que otros hicieron sobre tus avisos. En el teléfono se borra todo lo de la app. Los avisos que ya publicaste siguen visibles hasta que se cierran y cuentan en el resumen semanal, pero sin ningún vínculo contigo.</p>
+        <p><b>Si tienes cuenta:</b> bórrala en Yo, Tu cuenta, «Borrar mi cuenta». Es un paso aparte de «Borrar mis datos».</p>
+      <p>Si desinstalas la app sin borrar tus datos, todo queda asociado a un código que ya nadie puede usar, y se borra solo después de 13 meses sin uso. Igual puedes escribirle al operador.</p>
+      </section>
+
+      <section aria-labelledby="derechos">
+        <h2 id="derechos">Tus derechos</h2>
+        <p>En Chile rige hoy la Ley 19.628 sobre protección de la vida privada. Te da derecho a saber qué datos tuyos se tratan, para qué y de dónde vienen, y a pedir gratis que se corrijan, se borren o se bloqueen. Lo más rápido es la app: en Yo, Tus datos, descargas una copia de todo lo que guarda el servidor, y Borrar mis datos actúa al instante. Para lo demás, escríbele al operador a <span class="marcador">[correo de contacto del operador]</span>.</p>
+        <p>La Ley 21.719, que actualiza esa ley y crea la Agencia de Protección de Datos Personales, entra en vigencia el 15 de octubre de 2027. Desde entonces también podrás llevarte tus datos, oponerte a ciertos usos y reclamar ante la Agencia. Diseñamos la app desde ya pensando en esa ley: lo mínimo necesario, ubicación aproximada y datos que se olvidan.</p>
+      </section>
+
+      <section aria-labelledby="cuidado">
+        <h2 id="cuidado">Cómo cuidamos los datos</h2>
+        <ul>
+          <li>Guardamos lo mínimo: ni nombre, ni correo, ni teléfono, ni ubicación exacta.</li>
+          <li>El código de tu app se guarda como huella, así que una copia de la base de datos no permite hacerse pasar por ti.</li>
+          <li>El servidor limita cuántos avisos, votos, denuncias y bloqueos puede enviar cada dispositivo y cada red, para frenar abusos.</li>
+          <li>Si llegan demasiados teléfonos nuevos a la vez, tu app resuelve un cálculo de unos segundos antes de conectarse. No usa datos tuyos ni servicios de terceros, como sí hacen los CAPTCHA.</li>
+        <li>Si una filtración te afectara, el operador debe avisarte por la app y contar qué pasó.</li>
+        <li>Que la conexión vaya cifrada (HTTPS) depende de cómo el operador instale el servidor.</li>
+        </ul>
+      </section>
+
+      <section aria-labelledby="cambios">
+        <h2 id="cambios">Cambios a esta política</h2>
+        <p>Si cambia algo importante, actualizaremos la fecha de arriba y la app te pedirá aceptar las reglas de nuevo. También puedes leer los <a href="terminos.html">términos de uso</a>.</p>
+      </section>
+    </main>
+    <footer class="pie-doc">
+      <p>SOSpechoso es software libre (AGPL-3.0). Sospechamos de situaciones, no de personas.</p>
+      <p><a href="terminos.html">Términos de uso</a> · <a href="./">Volver a la app</a></p>
+      <p class="firma-vt">Software mantenido por la comunidad. Hecho con cariño en Chile por <a href="https://vigoris.tech" rel="noopener">Vigoris Tech</a></p>
+    </footer>
+  </div>
+</body>
+</html>

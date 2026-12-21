@@ -1,0 +1,202 @@
+/* Módulo comunidad: novedades, «La vi», afiche de mascota, borrador de denuncia,
+   código de afiche y la página de datos abiertos. */
+
+/* ---------- pie de cada estación en la línea ---------- */
+.com-pie { display: grid; gap: 6px; }
+.com-pie:empty { display: none; }
+.com-pie-fila { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.com-ver, .com-chip {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px;
+  border: 2px solid var(--regla); border-radius: 10px; background: var(--placa); color: var(--tinta);
+  font-size: 0.88rem; font-weight: 800; text-decoration: none; line-height: 1.15;
+}
+.com-ver svg.ic, .com-chip svg.ic { width: 18px; height: 18px; color: var(--c, currentColor); }
+.com-ver:hover, .com-chip:hover { border-color: var(--tinta-2); }
+.com-chip.com-alerta { border-color: var(--tinta); background: var(--franja); color: var(--franja-tinta); }
+.com-chip.cargando { color: transparent; position: relative; }
+.com-ultima { font-size: 0.9rem; color: var(--tinta-2); max-width: 62ch; }
+.com-hora { font-size: 0.84rem; font-weight: 800; color: var(--tinta-2); font-variant-numeric: tabular-nums; }
+
+/* ---------- vista del aviso ---------- */
+.com-migas a { display: inline-flex; align-items: center; gap: 6px; min-height: 48px; font-weight: 800; text-decoration: none; }
+.com-migas a:hover { text-decoration: underline; }
+.com-aviso { display: grid; gap: 24px; }
+.com-ficha { margin: 0; padding: 0; list-style: none; }
+.com-ficha .estacion { padding: 16px; border: 1px solid var(--regla); border-radius: var(--radio); background: var(--placa); box-shadow: var(--sombra); }
+.com-ficha .estacion .cab h3 { font-size: 1.2rem; }
+.votos.dos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.com-no-es { font-size: 0.95rem; }
+
+/* La historia del aviso sigue su línea: una estación por novedad.
+   La forma de la línea dice el estado, igual que en la cuadra. */
+.com-tiempo { list-style: none; margin: 0; padding: 0; }
+.com-hito { position: relative; display: grid; gap: 2px; min-height: 52px; padding: 0 0 18px 42px; }
+.com-hito::before { content: ""; position: absolute; left: 11px; top: 14px; bottom: -14px; border-left: 6px solid var(--c); }
+.com-hito:last-child::before { display: none; }
+.com-hito::after {
+  content: ""; position: absolute; left: 3px; top: 2px; width: 22px; height: 22px; box-sizing: border-box;
+  border-radius: 50%; border: 5px solid var(--c); background: var(--suelo);
+}
+.com-hito.inicio::after { background: var(--c); }
+.com-hito.fin::after { border-width: 3px; border-color: var(--tinta-2); }
+.com-hito p { font-size: 1.02rem; max-width: 62ch; }
+.com-tiempo[data-estado="sin_confirmar"] .com-hito::before { border-left-style: dotted; }
+.com-tiempo[data-estado="probable"] .com-hito::before { border-left-style: dashed; }
+.com-tiempo[data-estado="resuelto"] .com-hito::before, .com-tiempo[data-estado="caducado"] .com-hito::before { border-left-width: 3px; left: 12.5px; }
+.com-tiempo[data-estado="descartado"] .com-hito::before { border-left: 3px dashed var(--tinta-2); left: 12.5px; }
+.com-quien {
+  display: inline-block; margin-left: 4px; padding: 0 7px; border: 1.5px solid var(--tinta); border-radius: 6px;
+  font-size: 0.74rem; font-weight: 800; line-height: 1.5; vertical-align: 2px; white-space: nowrap;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .com-hito.nuevo::after { animation: com-parar 420ms var(--ease) both; }
+  .com-hito.nuevo p { animation: com-aparecer 420ms 120ms var(--ease) both; }
+}
+@keyframes com-parar { from { transform: scale(0.3); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes com-aparecer { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+.com-form-novedad { gap: 10px; }
+.com-rapidas { display: flex; flex-wrap: wrap; gap: 6px; }
+.com-rapida {
+  min-height: 44px; padding: 0 12px; border: 2px dashed var(--tinta-2); border-radius: 10px;
+  background: var(--placa); font-size: 0.9rem; font-weight: 700;
+}
+.com-rapida:hover { border-style: solid; border-color: var(--tinta); }
+.com-ayuda-fila { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.com-ayuda-fila .contador { flex: none; }
+
+.com-mensajes { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.com-mensajes li { display: grid; gap: 4px; padding: 12px 14px; border: 2px solid var(--regla); border-radius: 14px; background: var(--placa); }
+.com-vacio { padding: 12px 14px; border: 2px dashed var(--regla); border-radius: 14px; color: var(--tinta-2); }
+.com-enviado { display: flex; gap: 14px; align-items: center; padding: 14px; border: 2px solid var(--ok); border-radius: 14px; background: var(--ok-suave); }
+.com-enviado:focus-visible { outline: 3px solid var(--tinta); outline-offset: 2px; }
+.com-enviado .quiltro { width: 72px; height: 72px; }
+.com-enviado h2 { font-size: 1.15rem; }
+
+/* ---------- borrador de denuncia ---------- */
+.com-den { min-height: 300px; font-size: 0.95rem; line-height: 1.5; font-variant-numeric: tabular-nums; }
+.com-den-acciones { display: grid; gap: 8px; }
+
+/* ---------- listas de tus avisos ---------- */
+.com-items { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.com-item { display: grid; gap: 8px; padding: 14px 16px; border: 1px solid var(--regla); border-radius: var(--radio); background: var(--placa); box-shadow: var(--sombra); }
+.com-item .cab { display: flex; align-items: center; gap: 10px; font-size: 1.05rem; }
+.com-item .cab svg.ic { color: var(--c); }
+.com-item-texto { max-width: 62ch; }
+
+/* ---------- código de afiche ---------- */
+.com-cod-input { font-size: 1.5rem !important; font-weight: 800; letter-spacing: 0.18em; text-transform: uppercase; font-variant-numeric: tabular-nums; }
+.com-cod-input::placeholder { font-size: 1.1rem; font-weight: 400; letter-spacing: normal; text-transform: none; }
+.com-error { color: var(--alarma); font-weight: 700; }
+.com-error:empty { display: none; }
+
+/* ---------- afiche: controles ---------- */
+#com-afiche { display: grid; gap: 24px; }
+.com-afiche-form { gap: 16px; }
+.segmentos.com-dos { grid-template-columns: repeat(2, 1fr); }
+.com-afiche-form select { appearance: none; background-image: none; }
+.com-foto-input:focus-visible + label { outline: 3px solid var(--tinta); outline-offset: 2px; box-shadow: 0 0 0 7px var(--franja); }
+.com-advertencia {
+  display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; font-size: 0.92rem;
+  border: 2px solid var(--alarma); border-radius: 14px; background: var(--alarma-suave);
+}
+.com-advertencia svg.ic { color: var(--alarma); margin-top: 1px; }
+.com-afiche-acciones { gap: 8px; }
+
+/* ---------- afiche: el papel ----------
+   Todo se mide en cqw (ancho del afiche), así la vista previa del teléfono
+   y la hoja impresa tienen exactamente las mismas proporciones. Tinta negra
+   sobre blanco: sale igual en una fotocopia o una impresora sin color. */
+.com-afiche-marco { container-type: inline-size; background: #fff; border: 1px solid var(--regla); box-shadow: var(--sombra); }
+.afiche {
+  --k: var(--af-k, 1);
+  aspect-ratio: 215.9 / 279.4;
+  display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(16cqw, 1fr) auto auto auto; gap: 2.2cqw;
+  padding: 3.6cqw 3.6cqw 3.4cqw;
+  overflow: hidden; background: #fff; color: #000;
+  font-family: var(--fuente); line-height: 1.12;
+  -webkit-print-color-adjust: exact; print-color-adjust: exact;
+}
+.afiche[data-papel="a4"] { aspect-ratio: 210 / 297; }
+.afiche p { margin: 0; }
+.afiche > * { min-width: 0; }
+.af-cab { background: #000; color: #fff; padding: 1.4cqw 2.4cqw 1.8cqw; }
+.af-titulo {
+  font-size: calc(var(--af-t, 15) * 1cqw); font-weight: 800; text-transform: uppercase; text-align: center;
+  letter-spacing: -0.02em; line-height: 0.95; white-space: nowrap; overflow: hidden;
+}
+.af-foto { position: relative; display: grid; place-items: center; min-height: 0; overflow: hidden; border: 0.6cqw solid #000; }
+.af-foto img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.af-foto.vacia { border-style: dashed; align-content: center; gap: 1.2cqw; font-size: 3.4cqw; font-weight: 700; }
+.af-huella { width: 14cqw; height: 14cqw; fill: none; stroke: #000; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.af-info { display: grid; grid-template-columns: minmax(0, 1fr) 27cqw; gap: 3cqw; align-items: start; }
+.af-datos { display: grid; gap: 1.4cqw; }
+.af-nombre { font-size: calc(9.5cqw * var(--k)); font-weight: 800; letter-spacing: -0.02em; line-height: 0.95; overflow-wrap: anywhere; }
+.af-desc { font-size: calc(4.3cqw * var(--k)); font-weight: 700; line-height: 1.15; overflow-wrap: anywhere; }
+.af-donde { display: flex; align-items: center; gap: 1.6cqw; font-size: calc(3.2cqw * var(--k)); font-weight: 600; }
+/* La parada: un tramo de línea con su estación, el lenguaje de la app en papel. */
+.af-parada { position: relative; flex: none; width: 7cqw; height: 3cqw; }
+.af-parada::before { content: ""; position: absolute; left: 0; right: 1cqw; top: 50%; height: 1cqw; margin-top: -0.5cqw; background: #000; }
+.af-parada::after { content: ""; position: absolute; right: 0; top: 0; width: 3cqw; height: 3cqw; box-sizing: border-box; border: 0.8cqw solid #000; border-radius: 50%; background: #fff; }
+.af-escanea { display: grid; gap: 1cqw; justify-items: center; text-align: center; }
+.af-qr { display: block; width: 27cqw; height: 27cqw; }
+.af-escanea p { font-size: 3cqw; font-weight: 800; line-height: 1.1; }
+.af-pie { font-size: calc(2.75cqw * var(--k)); line-height: 1.3; padding-top: 1.6cqw; border-top: 0.5cqw solid #000; }
+.af-cod { letter-spacing: 0.08em; }
+.af-recorte { position: relative; border-top: 0.4cqw dashed #000; padding-top: 0.6cqw; }
+.af-tijera { position: absolute; left: -0.4cqw; top: -2.2cqw; width: 4cqw; height: 4cqw; padding: 0.3cqw; background: #fff; fill: none; stroke: #000; stroke-width: 2; stroke-linecap: round; transform: rotate(-90deg); }
+.af-tiras { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); margin: 0; padding: 0; list-style: none; }
+.af-tiras li { display: grid; justify-items: center; align-content: start; gap: 0.8cqw; padding: 0.8cqw 0.4cqw 0; }
+.af-tiras li + li { border-left: 0.3cqw dashed #000; }
+.af-qr-tira { display: block; width: 10.4cqw; height: 10.4cqw; }
+.af-tira-txt {
+  writing-mode: vertical-rl; transform: rotate(180deg);
+  display: block; height: 17.5cqw; line-height: 1.15;
+  font-size: 2.15cqw; font-weight: 700; white-space: nowrap; overflow: hidden;
+}
+.af-tira-txt > * { display: block; }
+.af-tira-txt b { font-size: 2.7cqw; font-weight: 800; letter-spacing: 0.06em; }
+
+/* ---------- impresión: solo el afiche, a tamaño real ---------- */
+@page carta { size: letter; margin: 0; }
+@page a4 { size: A4; margin: 0; }
+@media print {
+  /* Se oculta todo lo que no contiene al afiche, y sus contenedores quedan sin márgenes. */
+  body:has(.afiche) *:not(:has(.afiche)):not(.afiche):not(.afiche *) { display: none !important; }
+  html:has(.afiche), body:has(.afiche), body:has(.afiche) *:has(.afiche) {
+    display: block !important; position: static !important; margin: 0 !important; padding: 0 !important;
+    border: 0 !important; width: auto !important; max-width: none !important; height: auto !important; min-height: 0 !important;
+    box-shadow: none !important; background: #fff !important; color: #000 !important; overflow: visible !important; transform: none !important;
+  }
+  .afiche { break-inside: avoid; }
+  /* El nombre de página va en toda la cadena hasta html: si no, la primera
+     hoja toma el tamaño por omisión y el afiche se diagrama con otro ancho. */
+  html:has(.afiche[data-papel="carta"]), html:has(.afiche[data-papel="carta"]) *:has(.afiche), .afiche[data-papel="carta"] { page: carta; }
+  html:has(.afiche[data-papel="a4"]), html:has(.afiche[data-papel="a4"]) *:has(.afiche), .afiche[data-papel="a4"] { page: a4; }
+  body:has(.afiche[data-papel="carta"]) .com-afiche-marco { width: 215.9mm !important; }
+  body:has(.afiche[data-papel="a4"]) .com-afiche-marco { width: 210mm !important; }
+  .afiche[data-papel="carta"] { aspect-ratio: auto; width: 215.9mm; height: 279mm; }
+  .afiche[data-papel="a4"] { aspect-ratio: auto; width: 210mm; height: 296.6mm; }
+}
+
+/* ---------- página de datos abiertos (datos.html) ---------- */
+.datos-pagina { max-width: 760px; margin: 0 auto; padding: 0 0 48px; }
+.datos-pagina .barra { position: static; }
+.datos-cuerpo { padding: 20px 16px; display: grid; gap: 28px; }
+.datos-cuerpo h1 { font-size: 2rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; }
+.datos-cuerpo h2 { margin-bottom: 4px; }
+.datos-cuerpo p, .datos-cuerpo li { max-width: 66ch; }
+.datos-entrada { font-size: 1.15rem; }
+.datos-ojo {
+  display: grid; gap: 8px; padding: 18px; border-radius: var(--radio);
+  background: var(--invertido); color: var(--invertido-tinta);
+}
+.datos-ojo b { font-size: 1.25rem; line-height: 1.2; }
+.datos-descargas { display: flex; flex-wrap: wrap; gap: 10px; }
+.datos-tabla { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
+.datos-tabla th, .datos-tabla td { text-align: left; vertical-align: top; padding: 10px 8px; border-top: 1px solid var(--regla); }
+.datos-tabla th { white-space: nowrap; font-weight: 800; }
+.datos-tabla code, .datos-cuerpo code { font-family: ui-monospace, "SFMono-Regular", Menlo, monospace; font-size: 0.9em; }
+.datos-ejemplo { overflow-x: auto; padding: 14px; border: 2px dashed var(--regla); border-radius: 14px; background: var(--placa); font-size: 0.88rem; }
+.datos-pie { color: var(--tinta-2); font-size: 0.9rem; }
+.datos-pie a { color: inherit; }

@@ -1,0 +1,168 @@
+/* Módulo mapa: grupos de pines, mis lugares, alertas y ajustar el lugar.
+   Usa el mundo de estilos.css: andén/túnel, líneas por familia y el estado
+   dibujado con la forma de la línea. */
+
+.horas[hidden], .donde-aviso[hidden], .mapa-marco [hidden] { display: none !important; }
+
+/* ---------- pines agrupados (los pines los pinta app.js) ---------- */
+.mapa-sin-calles {
+  position: absolute; z-index: 3; top: 68px; left: 12px; right: 64px; margin: 0;
+  display: flex; gap: 8px; align-items: flex-start;
+  padding: 10px 12px; border-radius: 12px; border: 2px solid var(--regla);
+  background: var(--placa); color: var(--tinta); box-shadow: var(--sombra);
+  font-size: 1rem; line-height: 1.4;
+}
+.mapa-sin-calles .ic { flex: none; width: 20px; height: 20px; margin-top: 2px; }
+.mapa-chico-lienzo .mapa-sin-calles { top: auto; bottom: 8px; left: 8px; right: 8px; }
+.mapa-sin-calles[hidden] { display: none !important; }
+.maplibregl-marker.sosp-agrupado { visibility: hidden !important; pointer-events: none !important; }
+
+/* Estación de combinación: el anillo se reparte entre las líneas que pasan por ahí. */
+.mapa-grupo {
+  position: absolute; display: grid; place-items: center;
+  width: 52px; height: 52px; padding: 0; border: 0; border-radius: 50%;
+  background: none; color: var(--tinta); cursor: pointer; z-index: 2;
+}
+.mapa-grupo.grande { width: 60px; height: 60px; }
+.mapa-grupo svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 2px 3px rgb(0 0 0 / 22%)); }
+.mapa-grupo .fondo { fill: var(--placa); stroke: var(--regla); stroke-width: 1; }
+.mapa-grupo .seg { fill: none; stroke: var(--c); stroke-width: 6; }
+.mapa-grupo .n { position: relative; font-weight: 800; font-size: 1rem; line-height: 1; }
+.mapa-grupo:hover svg { transform: scale(1.06); }
+.mapa-grupo:focus-visible, .mapa-lugar:focus-visible, .mapa-est:focus-visible { border-radius: 50%; }
+.mapa-grupo .pulso, .mapa-est .pulso {
+  position: absolute; inset: -2px; border-radius: 50%;
+  border: 3px solid var(--alarma); opacity: 0.55; pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .mapa-grupo .pulso, .mapa-est .pulso { animation: mapa-pulso 1.8s var(--ease) infinite; }
+}
+@keyframes mapa-pulso { 0% { transform: scale(0.85); opacity: 0.8; } 100% { transform: scale(1.7); opacity: 0; } }
+
+/* ---------- estación (pin del aviso al ajustar el lugar) ---------- */
+.mapa-est {
+  position: absolute; display: grid; place-items: center;
+  width: 48px; height: 48px; padding: 0; border: 0; background: none; cursor: grab; z-index: 3;
+}
+.mapa-est .anillo { position: absolute; inset: 4px; width: 40px; height: 40px; overflow: visible; filter: drop-shadow(0 2px 3px rgb(0 0 0 / 25%)); }
+.mapa-est .anillo circle { fill: var(--placa); stroke: var(--c); stroke-width: 4; }
+.mapa-est.e-sin_confirmar .anillo circle { stroke-dasharray: 0.01 6.6; stroke-linecap: round; stroke-width: 5.5; }
+.mapa-est.e-probable .anillo circle { stroke-dasharray: 10 4.3; }
+.mapa-est.e-confirmado .anillo circle { fill: var(--c); }
+.mapa-est svg.ic { position: relative; width: 20px; height: 20px; color: var(--c); stroke-width: 2.4; }
+.mapa-est.e-confirmado svg.ic { color: var(--ct); }
+.mapa-pin { width: 56px; height: 56px; z-index: 5; }
+.mapa-pin .anillo { inset: 4px; width: 48px; height: 48px; }
+.mapa-pin:active { cursor: grabbing; }
+
+/* ---------- tú y tus lugares: la estación terminal ---------- */
+.mapa-tu, .mapa-pin-lugar { width: 34px; height: 34px; z-index: 4; }
+.mapa-tu { pointer-events: none; }
+.mapa-tu svg, .mapa-pin-lugar svg, .mapa-lugar .punto svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.t-ext { fill: var(--tinta); }
+.t-int { fill: var(--suelo); }
+.t-nucleo { fill: var(--franja); }
+.mapa-pin-lugar { width: 44px; height: 44px; cursor: grab; filter: drop-shadow(0 2px 3px rgb(0 0 0 / 25%)); }
+.mapa-lugar {
+  display: inline-flex; align-items: center; gap: 6px;
+  min-height: 44px; padding: 0 6px 0 0; border: 0; background: none; cursor: pointer; z-index: 3;
+  color: var(--tinta); font-weight: 800; font-size: 0.86rem;
+}
+.mapa-lugar .punto { width: 44px; height: 44px; display: grid; place-items: center; }
+.mapa-lugar .punto svg { width: 28px; height: 28px; }
+.mapa-lugar .placa {
+  padding: 4px 10px; border: 2px solid var(--tinta); border-radius: 8px;
+  background: var(--placa); box-shadow: var(--sombra); white-space: nowrap;
+}
+.mapa-lugar:hover .placa { background: var(--suelo-2); }
+
+/* ---------- mapa chico dentro de la hoja ---------- */
+.mapa-marco {
+  position: relative; overflow: hidden; isolation: isolate;
+  border: 2px solid var(--regla); border-radius: var(--radio); background: var(--suelo-2);
+}
+.mapa-marco.en-hoja { height: clamp(240px, 42vh, 420px); }
+.mapa-marco.sin-mapa { height: auto; border: 0; background: none; }
+.mapa-chico-lienzo { position: absolute; inset: 0; }
+.mapa-chico-lienzo .maplibregl-canvas:focus-visible { outline: 3px solid var(--tinta); outline-offset: -5px; box-shadow: none; border-radius: var(--radio); }
+
+/* Los créditos de MapLibre son un <details>: que no hereden el estilo de los
+   details de la app (el min-height de 48 px repetía el ícono «i»). */
+details.maplibregl-ctrl-attrib { border-top: 0; font-family: var(--fuente); font-size: 0.75rem; color: var(--tinta-2); }
+details.maplibregl-ctrl-attrib > :not(summary) { margin-bottom: 0; }
+details.maplibregl-ctrl-attrib > summary.maplibregl-ctrl-attrib-button {
+  min-height: 0; width: 36px; height: 36px; border-radius: 18px;
+  background-repeat: no-repeat; background-position: center;
+}
+details.maplibregl-ctrl-attrib.maplibregl-compact { min-height: 36px; padding: 0 36px 0 0; border-radius: 18px; color: var(--tinta-2); }
+details.maplibregl-ctrl-attrib.maplibregl-compact-show { padding: 8px 40px 8px 12px; background: color-mix(in srgb, var(--placa) 92%, transparent); }
+details.maplibregl-ctrl-attrib a { color: var(--tinta); }
+@media (prefers-color-scheme: dark) {
+  details.maplibregl-ctrl-attrib.maplibregl-compact { background: var(--placa); }
+  details.maplibregl-ctrl-attrib > summary.maplibregl-ctrl-attrib-button { filter: invert(1); }
+}
+
+/* ---------- hoja de un aviso y lista de un grupo ---------- */
+.hoja-cab { display: flex; align-items: center; gap: 12px; }
+.hoja-cab h2 { flex: 1; }
+.disco-cat { display: grid; place-items: center; width: 44px; height: 44px; flex: none; border-radius: 50%; background: var(--c); color: var(--ct); }
+.disco-cat svg.ic { width: 22px; height: 22px; }
+.en-hoja .estacion { padding: 0; border: 0; }
+.en-hoja .estacion > .cab { display: none; }
+.grupo-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.grupo-item {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 8px 12px;
+  border: 2px solid var(--regla); border-radius: 14px; background: var(--placa); text-align: left;
+}
+.grupo-item:hover { border-color: var(--c); }
+.grupo-item > span:nth-child(2) { flex: 1; display: grid; gap: 2px; }
+
+/* ---------- Avisar: dónde ---------- */
+.donde-aviso {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 12px 14px; border: 2px dashed var(--tinta-2); border-radius: 14px;
+}
+.donde-aviso p { display: grid; gap: 2px; }
+
+/* ---------- Mis lugares ---------- */
+.volver { display: inline-flex; align-items: center; gap: 6px; }
+.volver svg.ic { width: 20px; height: 20px; }
+.lugares { list-style: none; margin: 0; padding: 0; display: grid; }
+.lugares li { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; min-height: 64px; padding: 8px 0; border-top: 1px solid var(--regla); }
+.lugares li:first-child { border-top: 0; }
+.lugar-texto { flex: 1 1 8rem; display: grid; gap: 2px; }
+.lugar-botones { display: flex; gap: 6px; }
+.punto-lugar { width: 26px; height: 26px; flex: none; border-radius: 50%; border: 7px solid var(--tinta); background: var(--franja); box-shadow: 0 0 0 3px var(--suelo) inset; }
+.vacio-lugares { display: flex; gap: 12px; align-items: flex-start; padding: 14px; border: 2px dashed var(--regla); border-radius: 14px; }
+.sugerencias { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.lugar-chip {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px;
+  border: 2px solid var(--regla); border-radius: 22px; background: var(--placa); font-weight: 700;
+}
+.lugar-chip[aria-pressed="true"] { border-color: var(--tinta); background: var(--franja); color: var(--franja-tinta); }
+
+/* ---------- Alertas ---------- */
+.perfiles { display: grid; gap: 8px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.perfiles legend { padding: 0; margin-bottom: 8px; font-weight: 800; }
+.perfil {
+  display: flex; align-items: flex-start; gap: 12px; padding: 12px 14px; min-height: 56px;
+  border: 2px solid var(--regla); border-radius: 14px; background: var(--placa); cursor: pointer;
+}
+.perfil > span { display: grid; gap: 2px; }
+.perfil input {
+  appearance: none; width: 24px; height: 24px; flex: none; margin: 1px 0 0;
+  border-radius: 50%; border: 4px solid var(--regla); background: var(--suelo);
+}
+.perfil input:checked { border-color: var(--tinta); background: var(--franja); }
+.perfil:has(input:checked) { border-color: var(--tinta); }
+.perfil input:focus-visible { box-shadow: none; outline-offset: 3px; border-radius: 50%; }
+.filtros-lineas { display: flex; flex-wrap: wrap; gap: 6px; }
+.linea-chip {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px;
+  border: 2px solid var(--tinta); border-radius: 22px; background: var(--placa); font-weight: 700; font-size: 0.92rem;
+}
+.linea-chip i { width: 18px; height: 6px; border-radius: 3px; background: var(--c); }
+.linea-chip[aria-pressed="false"] { border: 2px dashed var(--regla); color: var(--tinta-2); }
+.linea-chip[aria-pressed="false"] i { height: 0; background: none; border-top: 3px dotted var(--c); border-radius: 0; }
+.horas { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: 10px; }
+.horas input { font-variant-numeric: tabular-nums; }

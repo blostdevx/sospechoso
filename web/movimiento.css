@@ -1,0 +1,170 @@
+/* ==========================================================================
+   Movimiento de SOSpechoso: «mecánico»
+   Las cosas se presionan, se estampan y se encienden. Nada flota ni se desenfoca.
+   El momento propio es el letrero de puntos, que se enciende columna a columna.
+   Todo lo animado cuelga de :root[data-mov="pleno"], que app.js decide con el
+   ajuste «Movimiento». SOS aparece firme, sin adornos.
+   ========================================================================== */
+
+:root {
+  --resorte: linear(0, 0.0072 1%, 0.0313 2.1%, 0.1224 4.3%, 0.5085 11.6%, 0.6937 15.6%, 0.8243 19.6%, 0.9136 23.6%, 0.9729 27.8%, 1.0095 32.4%, 1.0271 37.3%, 1.0304 42.7%, 1.0239 48.9%, 1.0047 63.6%, 0.9992 76.4%, 1);
+  --resorte-vivo: linear(0, 0.0113 1%, 0.0474 2.1%, 0.1829 4.4%, 0.6886 12.7%, 0.8908 17.2%, 1.0229 21.7%, 1.0838 25.7%, 1.1006 29.5%, 1.0884 33.9%, 1.0473 40.3%, 0.9934 51%, 0.9815 58.4%, 0.9897 69.4%, 1.0009 84.4%, 1);
+  --salida: cubic-bezier(0.4, 0, 1, 1);
+  --golpe: cubic-bezier(0.2, 0.9, 0.1, 1);
+}
+
+/* ---------- Reducido: corta todo, aunque el sistema permita movimiento ---------- */
+:root[data-mov="reducido"] *, :root[data-mov="reducido"] *::before, :root[data-mov="reducido"] *::after {
+  animation-duration: 0.01ms !important; animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important; scroll-behavior: auto !important;
+}
+
+/* ---------- Completo ---------- */
+:root[data-mov="pleno"] { interpolate-size: allow-keywords; }
+
+/* objetos: se levantan al pasar el puntero y se hunden al tocarlos */
+:root[data-mov="pleno"] :is(.btn, .lugar, .filtro, .voto, .cat, .opcion, .entrada, .llamada, .segmentos button, .mismo, .tarjeta, .boton-sos, .doc-enlaces a, .nav .avisar .disco) {
+  transition: translate 90ms var(--golpe), box-shadow 90ms var(--golpe), background-color 120ms linear;
+}
+@media (hover: hover) {
+  :root[data-mov="pleno"] :is(.btn, .filtro, .cat, .entrada, .tarjeta:not(.cerrada):not(.sel), .llamada, .doc-enlaces a):hover:not(:active) {
+    translate: -2px -2px; box-shadow: 5px 5px 0 var(--sombra-color);
+  }
+}
+:root[data-mov="pleno"] :is([data-filtro], .segmentos button, .mismo)[aria-pressed="true"] { animation: hundir 180ms steps(2, end); }
+@keyframes hundir { from { translate: 0 0; box-shadow: var(--sombra); } }
+:root[data-mov="pleno"] .nav a[aria-current="page"] svg.ic { animation: salto 240ms steps(3, end); }
+@keyframes salto { from { translate: 0 5px; } }
+
+/* letrero de puntos: lo enciende app.js (encender), columna a columna */
+
+/* pines: caen, golpean el suelo y recién ahí aparece su sombra */
+:root[data-mov="pleno"] .pin.cae { animation: caer 520ms var(--golpe) backwards; animation-delay: calc(500ms + var(--i, 0) * 60ms); }
+@keyframes caer {
+  0% { translate: 0 -38px; opacity: 0; box-shadow: 0 0 0 #161514; }
+  55% { translate: 0 0; opacity: 1; box-shadow: 0 0 0 #161514; }
+  72% { translate: 0 -4px; }
+  100% { translate: 0 0; box-shadow: 2px 2px 0 #161514; }
+}
+:root[data-mov="pleno"] .pin.sel { animation: elegir 240ms steps(3, end); }
+@keyframes elegir { from { scale: 0.7; } }
+/* urgente: anillos cuadrados que saltan hacia afuera, como un LED */
+:root[data-mov="pleno"] .pin[data-urgente="1"]::after { animation: onda 1.4s steps(4, end) infinite; }
+:root[data-mov="pleno"] .pin-yo::after {
+  content: ""; position: absolute; inset: -6px; border: 2px solid var(--tinta); pointer-events: none;
+  animation: onda 2.2s steps(5, end) infinite;
+}
+@keyframes onda { from { scale: 1; opacity: 0.9; } to { scale: 2.2; opacity: 0; } }
+
+/* hoja inferior: sube de un golpe; su contenido se estampa en orden */
+:root[data-mov="pleno"] .velo { transition: opacity 160ms linear, display 200ms allow-discrete; }
+:root[data-mov="pleno"] .velo.oculto { opacity: 0; }
+@starting-style { :root[data-mov="pleno"] .velo { opacity: 0; } }
+:root[data-mov="pleno"] .hoja { animation: hoja-entra 340ms var(--golpe) backwards; }
+:root[data-mov="pleno"] .velo.oculto .hoja { translate: 0 40px; transition: translate 160ms var(--salida); }
+@keyframes hoja-entra { from { translate: 0 100%; } }
+@media (min-width: 1024px) {
+  @keyframes hoja-entra { from { translate: 0 24px; opacity: 0; box-shadow: 0 0 0 var(--sombra-color); } }
+}
+:root[data-mov="pleno"] .hoja > * { animation: sello 300ms var(--golpe) backwards; }
+:root[data-mov="pleno"] .hoja > :nth-child(1) { animation-delay: 60ms; }
+:root[data-mov="pleno"] .hoja > :nth-child(2) { animation-delay: 105ms; }
+:root[data-mov="pleno"] .hoja > :nth-child(3) { animation-delay: 150ms; }
+:root[data-mov="pleno"] .hoja > :nth-child(4) { animation-delay: 195ms; }
+:root[data-mov="pleno"] .hoja > :nth-child(n+5) { animation-delay: 240ms; }
+@keyframes sello { from { opacity: 0; translate: 0 10px; } }
+/* el título se escribe de izquierda a derecha, a saltos de máquina */
+:root[data-mov="pleno"] .hoja h2 { animation: escribir 420ms steps(14, end) 90ms backwards; }
+@keyframes escribir { from { clip-path: inset(0 100% 0 0); } }
+:root[data-mov="pleno"] .det-cab .disco { animation: estampa 300ms steps(4, end) 120ms backwards; }
+@keyframes estampa { from { scale: 1.7; opacity: 0; } }
+/* SOS aparece firme: nada se mueve bajo el dedo */
+:root[data-mov="pleno"] .hoja:has(.llamada.principal), :root[data-mov="pleno"] .hoja:has(.llamada.principal) * { animation: none; }
+:root[data-mov="pleno"] .hoja:has(.llamada.principal) { animation: aparecer 120ms linear backwards; }
+@keyframes aparecer { from { opacity: 0; } }
+
+/* tostada */
+:root[data-mov="pleno"] .tostada { transition: opacity 120ms linear, translate 260ms var(--golpe), display 260ms allow-discrete; }
+:root[data-mov="pleno"] .tostada.oculto { opacity: 0; translate: 0 16px; }
+@starting-style { :root[data-mov="pleno"] .tostada { opacity: 0; translate: 0 16px; } }
+
+/* paneles y details: la hoja de avisos se suelta con resorte, como algo físico */
+:root[data-mov="pleno"] .panel-cerca { transition: max-height 440ms var(--resorte), transform 560ms var(--resorte); }
+.panel-cerca.arrastrando { transition: none !important; }
+:root[data-mov="pleno"] details::details-content { block-size: 0; overflow-y: clip; transition: block-size 260ms var(--golpe), content-visibility 260ms allow-discrete; }
+:root[data-mov="pleno"] details[open]::details-content { block-size: auto; }
+
+/* tarjetas: llegan en orden y la sombra cae al final, como un sello */
+:root[data-mov="pleno"] .tarjetas.entra > li { animation: tarjeta-entra 360ms var(--golpe) backwards; animation-delay: var(--d, 0ms); }
+:root[data-mov="pleno"] .tarjetas.entra > :is(li.tarjeta, li > .tarjeta):not(.cerrada),
+:root[data-mov="pleno"] .tarjetas.entra > li > .tarjeta:not(.cerrada) { animation: sombra-cae 200ms steps(3, end) backwards; animation-delay: calc(var(--d, 0ms) + 220ms); }
+:root[data-mov="pleno"] .tarjetas.entra > li.tarjeta:not(.cerrada) { animation: tarjeta-entra 360ms var(--golpe) backwards, sombra-cae 200ms steps(3, end) backwards; animation-delay: var(--d, 0ms), calc(var(--d, 0ms) + 220ms); }
+.tarjetas.entra > li:nth-child(2) { --d: 55ms; }
+.tarjetas.entra > li:nth-child(3) { --d: 110ms; }
+.tarjetas.entra > li:nth-child(4) { --d: 165ms; }
+.tarjetas.entra > li:nth-child(5) { --d: 220ms; }
+.tarjetas.entra > li:nth-child(n+6) { --d: 275ms; }
+@keyframes tarjeta-entra { from { opacity: 0; translate: 0 22px; } }
+@keyframes sombra-cae { from { translate: 3px 3px; box-shadow: 0 0 0 var(--sombra-color); } }
+
+/* chips de filtro: entran a saltos desde la izquierda */
+:root[data-mov="pleno"] .filtros.entra > * { animation: chip-entra 280ms steps(3, end) backwards; }
+:root[data-mov="pleno"] .filtros.entra > :nth-child(2) { animation-delay: 50ms; }
+:root[data-mov="pleno"] .filtros.entra > :nth-child(3) { animation-delay: 100ms; }
+:root[data-mov="pleno"] .filtros.entra > :nth-child(4) { animation-delay: 150ms; }
+:root[data-mov="pleno"] .filtros.entra > :nth-child(n+5) { animation-delay: 200ms; }
+@keyframes chip-entra { from { opacity: 0; translate: -12px 0; } }
+
+/* entradas de Yo y Comunidad, en orden */
+:root[data-mov="pleno"] :is(.entradas, .portada) > * { animation: sello 300ms var(--golpe) backwards; }
+:root[data-mov="pleno"] :is(.entradas, .portada) > * { animation-delay: calc(min(sibling-index(), 10) * 40ms); }
+
+/* urgente: el cuadro rojo late con un borde que salta */
+:root[data-mov="pleno"] :is(.panel-estado, .tablero) .marca-urgente { position: relative; }
+:root[data-mov="pleno"] :is(.panel-estado, .tablero) .marca-urgente::after { content: ""; position: absolute; inset: -2px; border: 2px solid var(--alarma); animation: onda 1.6s steps(4, end) infinite; }
+
+/* Quiltro pixelado: duerme respirando a saltos, para la oreja y jadea */
+:root[data-mov="pleno"] .quiltro .zzz { animation: parpadeo 1.6s steps(1, end) infinite; }
+:root[data-mov="pleno"] .quiltro.duerme :is(.cara, .oreja, .cerrado) { animation: respira 2.4s steps(1, end) infinite; }
+@keyframes respira { 50% { translate: 0 1px; } }
+:root[data-mov="pleno"] .quiltro.atento { animation: alerta 360ms steps(3, end) 1; }
+@keyframes alerta { 33% { translate: 0 -4px; } 66% { translate: 0 -1px; } }
+:root[data-mov="pleno"] .quiltro:is(.atento, .feliz) .oreja.der { animation: oreja 4s steps(1, end) infinite; }
+@keyframes oreja { 0%, 86%, 100% { translate: 0 -1px; } 88%, 94% { translate: 0 -2px; } 91% { translate: 0 0; } }
+:root[data-mov="pleno"] .quiltro.feliz .lengua { animation: jadeo 0.5s steps(1, end) infinite; }
+@keyframes jadeo { 50% { translate: 0 -1px; } }
+@keyframes parpadeo { 50% { opacity: 0; } }
+
+/* «Cargando…»: un cursor de bloque que parpadea */
+:root[data-mov="pleno"] [aria-busy="true"] > p.suave::after {
+  content: ""; display: inline-block; width: 0.55em; height: 1.05em; margin-left: 0.25em; vertical-align: -0.15em;
+  background: currentColor; animation: parpadeo 900ms steps(1, end) infinite;
+}
+
+/* ---------- View Transitions (app.js marca el tipo en data-vt) ---------- */
+:is(:root[data-vt="adelante"], :root[data-vt="atras"], :root[data-vt="vista"]) .barra { view-transition-name: barra; }
+:is(:root[data-vt="adelante"], :root[data-vt="atras"], :root[data-vt="vista"]) .nav { view-transition-name: nav; }
+:is(:root[data-vt="adelante"], :root[data-vt="atras"], :root[data-vt="vista"]) .nav-ind { view-transition-name: nav-ind; }
+:root[data-vt="hoja"] .hoja, :root[data-vt="cerrar"] .hoja { view-transition-name: hoja; animation: none; transition: none; }
+:root[data-vt] .velo { transition: none; }
+:root[data-vt] .det-cab .disco { animation: none; }
+
+::view-transition-group(*) { animation-duration: 300ms; animation-timing-function: var(--golpe); }
+::view-transition-group(nav-ind) { animation-duration: 320ms; animation-timing-function: var(--golpe); }
+::view-transition-group(aviso-disco) { animation-duration: 380ms; animation-timing-function: var(--golpe); }
+
+/* la pantalla nueva entra como una persiana que se corre; la vieja se aparta */
+:root[data-vt="adelante"]::view-transition-old(root) { animation: 180ms var(--salida) both vt-sale-izq; }
+:root[data-vt="adelante"]::view-transition-new(root) { animation: 380ms var(--golpe) both vt-entra-der; }
+:root[data-vt="atras"]::view-transition-old(root) { animation: 180ms var(--salida) both vt-sale-der; }
+:root[data-vt="atras"]::view-transition-new(root) { animation: 380ms var(--golpe) both vt-entra-izq; }
+:root[data-vt="vista"]::view-transition-new(root) { animation: 320ms steps(8, end) both vt-persiana; }
+@keyframes vt-sale-izq { to { opacity: 0; translate: -32px 0; } }
+@keyframes vt-sale-der { to { opacity: 0; translate: 32px 0; } }
+@keyframes vt-entra-der { from { clip-path: inset(0 0 0 100%); } }
+@keyframes vt-entra-izq { from { clip-path: inset(0 100% 0 0); } }
+@keyframes vt-persiana { from { clip-path: inset(0 0 100% 0); } }
+
+::view-transition-new(hoja) { animation: 340ms var(--golpe) both hoja-entra; }
+::view-transition-old(hoja) { animation: 160ms var(--salida) both hoja-sale; }
+@keyframes hoja-sale { to { translate: 0 40px; opacity: 0; } }

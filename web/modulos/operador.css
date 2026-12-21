@@ -1,0 +1,55 @@
+/* Módulo operador en la app: avisos en revisión, tus datos, cuenta oficial,
+   marca «Fuente oficial» y números locales. */
+.opm-volver { display: inline-flex; align-items: center; gap: 6px; min-height: 48px; font-weight: 800; color: var(--tinta); text-decoration: none; }
+.opm-volver:hover { text-decoration: underline; }
+.opm-volver svg { width: 22px; height: 22px; }
+.opm-form { display: grid; gap: 14px; margin-top: 6px; }
+.opm-error { color: var(--alarma); font-weight: 700; }
+.opm-acciones { display: flex; flex-wrap: wrap; gap: 10px; }
+.opm-peligro { border-color: var(--alarma); color: var(--alarma); }
+.opm-check { display: flex; gap: 12px; align-items: flex-start; font-weight: 700; cursor: pointer; }
+.opm-check input { flex: none; width: 24px; height: 24px; margin: 2px 0 0; accent-color: var(--tinta); }
+.opm-dos { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+.opm-vacio { padding: 24px 16px; border: 2px dashed var(--regla); border-radius: var(--radio); color: var(--tinta-2); text-align: center; }
+
+.opm-casos, .opm-prog { display: grid; gap: 14px; margin: 0; padding: 0; list-style: none; }
+.opm-caso {
+  --linea: var(--regla);
+  display: grid; gap: 12px; padding: 16px 16px 16px 22px; border: 1px solid var(--regla); border-left: 6px solid var(--linea);
+  border-radius: var(--radio); background: var(--placa);
+}
+.opm-caso.fam-delito { --linea: var(--l-delito); }
+.opm-caso.fam-emergencia { --linea: var(--l-emergencia); }
+.opm-caso.fam-convivencia { --linea: var(--l-convivencia); }
+.opm-caso.fam-mascotas { --linea: var(--l-mascotas); }
+.opm-caso.fam-barrio { --linea: var(--l-barrio); }
+.opm-cab { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.opm-chip { display: inline-flex; align-items: center; min-height: 30px; padding: 0 12px; border: 2px solid var(--regla); border-radius: 999px; font-size: 0.86rem; font-weight: 800; white-space: nowrap; }
+.opm-chip.s-en_revision, .opm-chip.s-en_curso { border-color: var(--tinta); background: var(--franja); color: var(--franja-tinta); }
+.opm-chip.s-retirado { border-color: var(--alarma); color: var(--alarma); }
+.opm-chip.s-restaurado { border-color: var(--ok); color: var(--ok); }
+.opm-texto { margin: 0; padding: 10px 12px; border: 1px solid var(--regla); border-radius: 12px; background: var(--suelo); white-space: pre-wrap; overflow-wrap: anywhere; }
+.opm-decision, .opm-apelacion { display: grid; gap: 6px; padding-top: 12px; border-top: 1px solid var(--regla); }
+.opm-nota { font-style: italic; }
+
+.opm-datos { display: grid; gap: 12px; margin: 0; }
+.opm-datos div { display: grid; gap: 2px; }
+.opm-datos dt { color: var(--tinta-2); font-size: 0.9rem; font-weight: 700; }
+.opm-datos dd { margin: 0; font-weight: 800; }
+.opm-codigo {
+  margin: 0; padding: 14px 16px; border: 2px solid var(--tinta); border-radius: 14px; background: var(--placa);
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: clamp(1.25rem, 1rem + 2vw, 1.7rem); font-weight: 800;
+  letter-spacing: 0.06em; overflow-wrap: anywhere; user-select: all;
+}
+
+.opm-sello, .opm-fuente, .opm-gestion { display: flex; align-items: flex-start; gap: 10px; margin: 0; }
+.opm-sello svg, .opm-fuente svg, .opm-gestion svg { flex: none; width: 24px; height: 24px; margin-top: 1px; }
+.opm-sello { padding: 12px 14px; border: 2px solid var(--l-barrio); border-radius: 14px; background: var(--placa); }
+.opm-det { display: grid; gap: 10px; margin-top: 12px; }
+.opm-fuente { align-items: center; align-self: start; width: fit-content; min-height: 40px; padding: 6px 14px; border: 2px solid var(--l-barrio); border-radius: 999px; font-weight: 700; }
+.opm-gestion { padding: 10px 12px; border-radius: 12px; background: var(--suelo-2); }
+.opm-gestion > span { display: grid; gap: 2px; }
+.opm-gestion.s-resuelto { background: var(--ok-suave); }
+.opm-prog li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 0; border-bottom: 1px solid var(--regla); }
+.opm-prog-txt { display: grid; gap: 4px; }
+.llamada.opm-local .numero { font-size: 1.05rem; white-space: nowrap; }

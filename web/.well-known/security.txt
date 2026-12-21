@@ -1,0 +1,17 @@
+# Hola, hacker. Gracias por mirar antes de romper.
+#
+# Bienvenido: buscar fallas de buena fe, con tus propias cuentas y datos.
+# Lo mejor: levanta tu propia copia y rómpela tranquilo.
+# No, por favor: botar el servicio, mandar tráfico masivo, publicar avisos o
+# SOS falsos, engañar a vecinos, ni ver, guardar o cambiar datos de otros.
+# Aquí hay gente pidiendo ayuda de verdad.
+# Si llegas a datos ajenos, detente, no los guardes y avísanos.
+# No hay premio en plata por ahora. Sí gracias públicas, si las quieres.
+#
+# Vigoris Tech
+
+Contact: mailto:contacto@vigoris.tech
+Contact: https://www.vigoris.tech/
+Expires: 2027-12-20T00:00:00.000Z
+Preferred-Languages: es, en
+Canonical: https://sospechoso.vigoris.tech/.well-known/security.txt
