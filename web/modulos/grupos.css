@@ -2,11 +2,6 @@
    Mismo mundo que la app: el grupo es una línea (azul, familia barrio), cada vecino
    una estación, quien administra una estación de combinación y tú, el núcleo amarillo. */
 
-.nav a[aria-current="true"] { color: var(--tinta); }
-.nav a[aria-current="true"]:not(.avisar)::before {
-  content: ""; position: absolute; top: 2px; left: 50%; width: 28px; height: 4px; margin-left: -14px;
-  border-radius: 2px; background: var(--tinta);
-}
 
 .g-volver {
   display: inline-flex; align-items: center; gap: 8px; justify-self: start;
@@ -207,10 +202,8 @@
 .g-grupo .ajuste { flex-wrap: wrap; row-gap: 8px; }
 .g-grupo .ajuste > span:first-child { flex: 1 1 11rem; min-width: 0; }
 
-@media (prefers-reduced-motion: reduce) {
-  .g-sirena-boton, .g-linea { transition: none; }
-  .g-sirena-boton[data-presionando] { transform: none; }
-}
+:where(:root:not([data-mov="pleno"])) .g-sirena-boton, :where(:root:not([data-mov="pleno"])) .g-linea { transition: none; }
+:where(:root:not([data-mov="pleno"])) .g-sirena-boton[data-presionando] { transform: none; }
 @media (min-width: 520px) {
   .g-elegir, .g-dos { grid-template-columns: 1fr 1fr; }
 }

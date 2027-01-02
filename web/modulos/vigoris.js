@@ -13,7 +13,7 @@
   let n = 0;
   const calma = () => $('#velo').classList.contains('oculto') && $('#tostada').classList.contains('oculto') &&
     !document.querySelector('.panel-estado.urgente, .tablero.urgente, .g-alerta-activa');
-  const reducido = () => document.documentElement.dataset.mov === 'reducido' || matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const reducido = () => document.documentElement.dataset.mov !== 'pleno';
 
   function despertar(caja) {
     if (!caja) return;

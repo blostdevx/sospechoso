@@ -3,6 +3,7 @@
 // servidor; la clave va en una cabecera y el servidor solo guarda su hash.
 (function () {
   'use strict';
+  document.documentElement.dataset.mov = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'suave' : 'pleno';
 
   const caja = document.getElementById('viaje');
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);

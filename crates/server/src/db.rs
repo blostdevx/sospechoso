@@ -140,7 +140,7 @@ fn voto_desde(s: &str) -> Option<Voto> {
     }
 }
 
-const COLUMNAS: &str = "id, categoria, lat, lon, creado, actualizado, reporteros, confirmaciones, desmentidos, resuelto, peso, texto, rumor, resoluciones, revision, retenido";
+const COLUMNAS: &str = "id, categoria, lat, lon, creado, actualizado, reporteros, confirmaciones, desmentidos, resuelto, peso, texto, rumor, resoluciones, revision, retenido, favor, contra, firmes_favor, firmes_contra";
 
 fn leer_fila(r: &rusqlite::Row) -> rusqlite::Result<Fila> {
     let clave: String = r.get(1)?;
@@ -157,6 +157,10 @@ fn leer_fila(r: &rusqlite::Row) -> rusqlite::Result<Fila> {
             desmentidos: r.get(8)?,
             resuelto: r.get::<_, i64>(9)? != 0,
             peso: r.get(10)?,
+            favor: r.get(16)?,
+            contra: r.get(17)?,
+            firmes_favor: r.get(18)?,
+            firmes_contra: r.get(19)?,
         },
         texto: r.get(11)?,
         rumor: r.get::<_, i64>(12)? != 0,
@@ -264,11 +268,33 @@ impl Db {
 
     pub fn perfil(&self, dispositivo: i64) -> rusqlite::Result<(i64, Historial)> {
         self.con(|c| {
-            c.query_row("SELECT puntos, historial FROM dispositivos WHERE id = ?1", [dispositivo], |r| {
-                let historial: String = r.get(1)?;
-                Ok((r.get(0)?, serde_json::from_str(&historial).unwrap_or_default()))
-            })
+            let q = defensa::quien(c, dispositivo)?;
+            Ok((q.puntos, q.historial))
         })
+    }
+
+    /// Gasta el único aviso que se puede publicar sin cuenta. `false` si ya se usó.
+    pub fn gastar_aviso_sin_cuenta(&self, dispositivo: i64) -> rusqlite::Result<bool> {
+        self.con(|c| Ok(c.execute("UPDATE dispositivos SET avisos = 1 WHERE id = ?1 AND avisos = 0", [dispositivo])? > 0))
+    }
+
+    /// El mismo aviso que este teléfono ya publicó: pasa cuando la respuesta se
+    /// perdió en el camino y la app lo manda de nuevo.
+    pub fn repetido(&self, dispositivo: i64, categoria: Categoria, punto: &Punto, texto: &str, desde: i64) -> rusqlite::Result<Option<Fila>> {
+        self.con(|c| {
+            let id: Option<i64> = c
+                .prepare_cached("SELECT incidente_id FROM reportes WHERE dispositivo_id = ?1 AND texto = ?2 AND creado >= ?3 ORDER BY id DESC LIMIT 1")?
+                .query_row(params![dispositivo, texto, desde], |r| r.get(0))
+                .optional()?;
+            let Some(id) = id else { return Ok(None) };
+            let fila = c.query_row(&format!("SELECT {COLUMNAS} FROM incidentes WHERE id = ?1 AND revision = 0"), [id], leer_fila).optional()?;
+            Ok(fila.filter(|f| f.inc.categoria.familia() == categoria.familia() && f.inc.centro.distancia_m(punto) <= 1500.0))
+        })
+    }
+
+    /// Lo devuelve si el aviso no se alcanzó a publicar.
+    pub fn devolver_aviso_sin_cuenta(&self, dispositivo: i64) -> rusqlite::Result<()> {
+        self.con(|c| c.execute("UPDATE dispositivos SET avisos = 0 WHERE id = ?1", [dispositivo]).map(|_| ()))
     }
 
     fn cerca_con(c: &Connection, punto: &Punto, radio_m: f64, desde: i64) -> rusqlite::Result<Vec<Fila>> {
@@ -363,7 +389,8 @@ impl Db {
                     |r| Ok((r.get(0)?, r.get(1)?)),
                 )?;
                 let historial: Historial = serde_json::from_str(&historial).unwrap_or_default();
-                let reputacion = historial.reputacion();
+                let peso = defensa::peso(c, dispositivo, ahora)?;
+                let cuenta = crate::identidad::cuenta_de_dispositivo(c, dispositivo)?;
 
                 let candidatos = Db::cerca_con(c, &punto, 1500.0, ahora - 3 * 24 * 3600)?;
                 let abiertos: Vec<Incidente> = candidatos.iter().map(|f| f.inc.clone()).collect();
@@ -386,34 +413,36 @@ impl Db {
                         if !ya {
                             let huella = red.huella(id);
                             let vale = defensa::vale(c, dispositivo, id, huella.as_deref(), ahora)?;
-                            // Los recién llegados que apoyan un aviso suman, entre todos, uno.
+                            // Sin cuenta, mil teléfonos en el mismo lugar cuentan como uno.
                             if vale || !apoyo_nuevo(c, id)? {
                                 c.execute(
                                     "UPDATE incidentes SET reporteros = reporteros + 1, peso = peso + ?2, actualizado = ?3 WHERE id = ?1",
-                                    params![id, reputacion, ahora],
+                                    params![id, if vale { peso } else { peso.min(1.0) }, ahora],
                                 )?;
                             }
                             if vale {
                                 liberado = c.execute("UPDATE incidentes SET retenido = 0 WHERE id = ?1 AND retenido = 1", [id])? > 0;
                             }
                             c.execute(
-                                "INSERT INTO reportes(incidente_id, dispositivo_id, texto, creado, vale, red) VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
-                                params![id, dispositivo, texto, ahora, vale, huella],
+                                "INSERT INTO reportes(incidente_id, dispositivo_id, texto, creado, vale, red, cuenta_id) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+                                params![id, dispositivo, texto, ahora, vale, huella, cuenta],
                             )?;
+                            recontar(c, id)?;
                         }
                         (id, false)
                     }
                     None => {
                         c.execute(
                             "INSERT INTO incidentes(categoria, lat, lon, creado, actualizado, peso, texto, rumor, retenido) VALUES (?1, ?2, ?3, ?4, ?4, ?5, ?6, ?7, ?8)",
-                            params![categoria.clave(), punto.lat, punto.lon, ahora, reputacion, texto, rumor, retenido],
+                            params![categoria.clave(), punto.lat, punto.lon, ahora, peso, texto, rumor, retenido],
                         )?;
                         let id = c.last_insert_rowid();
                         let vale = !defensa::recien_llegado(c, dispositivo, ahora)?;
                         c.execute(
-                            "INSERT INTO reportes(incidente_id, dispositivo_id, texto, creado, vale, red) VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
-                            params![id, dispositivo, texto, ahora, vale, red.huella(id)],
+                            "INSERT INTO reportes(incidente_id, dispositivo_id, texto, creado, vale, red, cuenta_id) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+                            params![id, dispositivo, texto, ahora, vale, red.huella(id), cuenta],
                         )?;
+                        recontar(c, id)?;
                         (id, true)
                     }
                 };
@@ -479,11 +508,12 @@ impl Db {
                     let huella = red.huella(incidente_id);
                     let cerca = desde.is_some_and(|p| p.distancia_m(&fila.inc.centro) <= defensa::CERCA_M);
                     let vale = cerca && defensa::vale(c, dispositivo, incidente_id, huella.as_deref(), ahora)?;
+                    let peso = if vale { defensa::peso(c, dispositivo, ahora)? } else { 1.0 };
                     c.execute(
-                        "INSERT INTO votos(incidente_id, dispositivo_id, voto, creado, vale, red) VALUES (?1, ?2, ?3, ?4, ?5, ?6)
+                        "INSERT INTO votos(incidente_id, dispositivo_id, voto, creado, vale, red, peso, cuenta_id) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
                          ON CONFLICT(incidente_id, dispositivo_id) DO UPDATE SET voto = excluded.voto, creado = excluded.creado,
-                           vale = excluded.vale, red = excluded.red",
-                        params![incidente_id, dispositivo, voto_clave(voto), ahora, vale, huella],
+                           vale = excluded.vale, red = excluded.red, peso = excluded.peso, cuenta_id = excluded.cuenta_id",
+                        params![incidente_id, dispositivo, voto_clave(voto), ahora, vale, huella, peso, crate::identidad::cuenta_de_dispositivo(c, dispositivo)?],
                     )?;
                     recontar(c, incidente_id)?;
                     if voto == Voto::LoVi && vale {
@@ -499,7 +529,8 @@ impl Db {
                             |r| Ok(r.get::<_, Option<bool>>(0)?.unwrap_or(false)),
                         )?;
                         c.execute(
-                            "UPDATE incidentes SET resuelto = 1, actualizado = ?2 WHERE id = ?1 AND (resoluciones >= 2 OR ?3)",
+                            "UPDATE incidentes SET resuelto = 1, actualizado = ?2 WHERE id = ?1
+                               AND (?3 OR (SELECT COUNT(*) FROM votos WHERE incidente_id = ?1 AND voto = 'resuelto' AND vale = 1) >= 2)",
                             params![incidente_id, ahora, publico],
                         )?;
                     }
@@ -580,8 +611,14 @@ impl Db {
                         |r| r.get(0),
                     )?;
                     let acertado = acertado.filter(|a| !*a || respaldado);
+                    // Quien publicó primero y quien se sumó con peso propio, una vez por
+                    // cuenta: juntar teléfonos no multiplica los puntos.
                     let autores: Vec<i64> = c
-                        .prepare_cached("SELECT dispositivo_id FROM reportes WHERE incidente_id = ?1")?
+                        .prepare_cached(
+                            "SELECT dispositivo_id FROM reportes r WHERE incidente_id = ?1
+                               AND (vale = 1 OR id = (SELECT MIN(id) FROM reportes WHERE incidente_id = ?1))
+                               AND NOT EXISTS(SELECT 1 FROM reportes o WHERE o.incidente_id = ?1 AND o.cuenta_id = r.cuenta_id AND o.id < r.id)",
+                        )?
                         .query_map([f.inc.id], |r| r.get(0))?
                         .collect::<rusqlite::Result<_>>()?;
                     let votantes: Vec<(i64, String)> = c
@@ -642,34 +679,49 @@ impl Db {
     }
 }
 
-/// ¿Ya hay un recién llegado apoyando el aviso, además de quien lo publicó?
+/// ¿Ya hay alguien sin peso propio (sin cuenta o recién llegado) apoyando el
+/// aviso, contando a quien lo publicó? Entre todos ellos suman uno.
 fn apoyo_nuevo(c: &Connection, incidente: i64) -> rusqlite::Result<bool> {
     c.query_row(
         "SELECT EXISTS(SELECT 1 FROM votos WHERE incidente_id = ?1 AND voto = 'lo_vi' AND vale = 0)
-             OR EXISTS(SELECT 1 FROM reportes WHERE incidente_id = ?1 AND vale = 0
-                       AND id > (SELECT MIN(id) FROM reportes WHERE incidente_id = ?1))",
+             OR EXISTS(SELECT 1 FROM reportes WHERE incidente_id = ?1 AND vale = 0)",
         [incidente],
         |r| r.get(0),
     )
 }
 
 /// Votos que cuentan: uno por vecino con historia y uno por todos los recién llegados.
-fn recontar(c: &Connection, incidente: i64) -> rusqlite::Result<()> {
+pub(crate) fn recontar(c: &Connection, incidente: i64) -> rusqlite::Result<()> {
     let nuevo_ya_reporto: bool = c.query_row(
-        "SELECT EXISTS(SELECT 1 FROM reportes WHERE incidente_id = ?1 AND vale = 0
-                       AND id > (SELECT MIN(id) FROM reportes WHERE incidente_id = ?1))",
+        "SELECT EXISTS(SELECT 1 FROM reportes WHERE incidente_id = ?1 AND vale = 0)",
         [incidente],
         |r| r.get(0),
     )?;
-    let contar = |voto: Voto, nuevos: i64| -> rusqlite::Result<i64> {
+    // Personas (para mostrar) y peso (para decidir el estado).
+    let contar = |voto: Voto, nuevos: i64| -> rusqlite::Result<(i64, f64)> {
         c.prepare_cached(
-            "SELECT COALESCE(SUM(vale), 0) + MIN(?3, COALESCE(SUM(1 - vale), 0)) FROM votos WHERE incidente_id = ?1 AND voto = ?2",
+            "SELECT COALESCE(SUM(vale), 0) + MIN(?3, COALESCE(SUM(1 - vale), 0)),
+                    COALESCE(SUM(vale * peso), 0.0) + MIN(?3, COALESCE(SUM(1 - vale), 0))
+             FROM votos WHERE incidente_id = ?1 AND voto = ?2",
         )?
-        .query_row(params![incidente, voto_clave(voto), nuevos], |r| r.get(0))
+        .query_row(params![incidente, voto_clave(voto), nuevos], |r| Ok((r.get(0)?, r.get(1)?)))
     };
+    let (vieron, favor) = contar(Voto::LoVi, i64::from(!nuevo_ya_reporto))?;
+    let (niegan, contra) = contar(Voto::FalsaAlarma, 1)?;
+    let (cierran, _) = contar(Voto::Resuelto, 1)?;
     c.execute(
-        "UPDATE incidentes SET confirmaciones = ?2, desmentidos = ?3, resoluciones = ?4 WHERE id = ?1",
-        params![incidente, contar(Voto::LoVi, i64::from(!nuevo_ya_reporto))?, contar(Voto::FalsaAlarma, 1)?, contar(Voto::Resuelto, 1)?],
+        "UPDATE incidentes SET confirmaciones = ?2, desmentidos = ?3, resoluciones = ?4, favor = ?5, contra = ?6 WHERE id = ?1",
+        params![incidente, vieron, niegan, cierran, favor, contra],
+    )?;
+    // Personas distintas con peso propio. Una fuente oficial confirma por sí misma.
+    c.execute(
+        "UPDATE incidentes SET
+           firmes_favor = (SELECT COUNT(*) FROM (SELECT dispositivo_id FROM reportes WHERE incidente_id = ?1 AND vale = 1
+                             UNION SELECT dispositivo_id FROM votos WHERE incidente_id = ?1 AND voto = 'lo_vi' AND vale = 1))
+                          + 2 * EXISTS(SELECT 1 FROM avisos_oficiales WHERE incidente_id = ?1),
+           firmes_contra = (SELECT COUNT(*) FROM votos WHERE incidente_id = ?1 AND voto = 'falsa_alarma' AND vale = 1)
+         WHERE id = ?1",
+        [incidente],
     )?;
     Ok(())
 }

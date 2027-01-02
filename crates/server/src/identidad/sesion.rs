@@ -369,6 +369,10 @@ pub fn emitir(c: &Connection, cuenta: i64, tipo: Tipo, metodo: &str, resistente:
         ],
     )?;
     let id = c.last_insert_rowid();
+    if tipo == Tipo::Completa {
+        // Volver a entrar deja sin efecto un borrado pedido.
+        c.execute("UPDATE cuentas SET borrar_en = NULL WHERE id = ?1 AND borrar_en IS NOT NULL", [cuenta])?;
+    }
     c.execute(
         "DELETE FROM sesiones WHERE cuenta_id = ?1 AND id NOT IN (SELECT id FROM sesiones WHERE cuenta_id = ?1 ORDER BY ultimo_uso DESC, id DESC LIMIT ?2)",
         params![cuenta, MAX_SESIONES],

@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#F3F4F0" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#101317" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#F1EEE6" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#161513" media="(prefers-color-scheme: dark)">
   <meta name="description" content="Datos abiertos de SOSpechoso: cuántos avisos hay por semana, por zona de 1 km y por tipo, sin datos de ninguna persona.">
   <meta name="author" content="Vigoris Tech">
   <title>Datos abiertos · SOSpechoso</title>
@@ -14,22 +14,15 @@
   <link rel="stylesheet" href="modulos/vigoris.css">
   <link rel="stylesheet" href="mundo.css">
   <link rel="stylesheet" href="modulos/comunidad.css">
+  <link rel="stylesheet" href="modulos/acceso.css">
+  <script src="documento.js" defer></script>
 </head>
 <body>
   <a class="saltar" href="#contenido">Saltar al contenido</a>
   <div class="datos-pagina">
     <header class="barra">
       <a class="marca" href="./" aria-label="SOSpechoso, volver a la app">
-        <span class="marca-quiltro" aria-hidden="true"><svg class="quiltro duerme" viewBox="0 0 80 80" aria-hidden="true">
-          <path class="oreja izq" d="M28 28c-8-1-15-9-14-17 1-4 6-4 10 0s7 9 7 14z" fill="#8a5a2b"/>
-          <path class="oreja der" d="M52 28c8-1 15-9 14-17-1-4-6-4-10 0s-7 9-7 14z" fill="#8a5a2b"/>
-          <ellipse cx="40" cy="45" rx="25" ry="23" fill="#d39a5c"/>
-          <ellipse cx="30" cy="41" rx="8.5" ry="7.5" fill="#8a5a2b"/>
-          <ellipse cx="40" cy="55" rx="13" ry="10" fill="#f3dcb8"/>
-          <g class="cerrado" fill="none" stroke="#15181d" stroke-width="2.6" stroke-linecap="round"><path d="M26 42q4 3 8 0"/><path d="M46 42q4 3 8 0"/></g>
-          <ellipse cx="40" cy="51" rx="4.8" ry="3.5" fill="#15181d"/>
-          <path d="M40 54.5V58m-5.5.5q5.5 4 11 0" fill="none" stroke="#15181d" stroke-width="2.2" stroke-linecap="round"/>
-        </svg></span>
+        <span class="marca-quiltro" aria-hidden="true"><svg class="quiltro atento" viewBox="0 0 20 16" shape-rendering="crispEdges" aria-hidden="true"><g class="oreja izq"><path fill="#161514" d="M1 4h2v1h-2zM0 5h1v1h-1zM0 6h1v1h-1zM0 7h1v1h-1zM0 8h1v1h-1zM0 9h1v1h-1zM1 10h1v1h-1zM2 11h1v1h-1z"/><path fill="#8a5a2b" d="M1 5h2v1h-2zM1 6h2v1h-2zM1 7h2v1h-2zM1 8h2v1h-2zM1 9h2v1h-2zM2 10h1v1h-1z"/></g><g class="oreja der"><path fill="#161514" d="M13 4h2v1h-2zM15 5h1v1h-1zM15 6h1v1h-1zM15 7h1v1h-1zM15 8h1v1h-1zM15 9h1v1h-1zM14 10h1v1h-1zM13 11h1v1h-1z"/><path fill="#8a5a2b" d="M13 5h2v1h-2zM13 6h2v1h-2zM13 7h2v1h-2zM13 8h2v1h-2zM13 9h2v1h-2zM13 10h1v1h-1z"/></g><g class="cara"><path fill="#161514" d="M4 2h8v1h-8zM3 3h1v1h-1zM12 3h1v1h-1zM3 4h1v1h-1zM12 4h1v1h-1zM3 5h1v1h-1zM12 5h1v1h-1zM3 6h1v1h-1zM12 6h1v1h-1zM3 7h1v1h-1zM12 7h1v1h-1zM3 8h1v1h-1zM12 8h1v1h-1zM3 9h1v1h-1zM12 9h1v1h-1zM3 10h1v1h-1zM7 10h2v1h-2zM12 10h1v1h-1zM3 11h1v1h-1zM12 11h1v1h-1zM3 12h1v1h-1zM7 12h2v1h-2zM12 12h1v1h-1zM3 13h1v1h-1zM6 13h1v1h-1zM9 13h1v1h-1zM12 13h1v1h-1zM4 14h1v1h-1zM11 14h1v1h-1zM5 15h6v1h-6z"/><path fill="#d39a5c" d="M4 3h8v1h-8zM4 4h8v1h-8zM7 5h5v1h-5zM7 6h5v1h-5zM7 7h5v1h-5zM7 8h5v1h-5zM4 9h3v1h-3zM9 9h3v1h-3zM4 10h2v1h-2zM10 10h2v1h-2zM4 11h2v1h-2zM10 11h2v1h-2zM4 12h1v1h-1zM11 12h1v1h-1zM4 13h1v1h-1zM11 13h1v1h-1z"/><path fill="#8a5a2b" d="M4 5h3v1h-3zM4 6h3v1h-3zM4 7h3v1h-3zM4 8h3v1h-3z"/><path fill="#f3dcb8" d="M7 9h2v1h-2zM6 10h1v1h-1zM9 10h1v1h-1zM6 11h4v1h-4zM5 12h2v1h-2zM9 12h2v1h-2zM5 13h1v1h-1zM7 13h2v1h-2zM10 13h1v1h-1zM5 14h6v1h-6z"/></g><g class="abierto"><path fill="#161514" d="M5 6h1v2h-1z"/><path fill="#161514" d="M10 6h1v2h-1z"/></g></svg></span>
         <span class="palabra"><b>SOS</b>pechoso</span>
       </a>
       <a class="btn" href="./">Volver a la app</a>
@@ -80,7 +73,7 @@
           </tbody>
         </table>
         <p class="suave chico">Ejemplo de una fila del CSV:</p>
-        <pre class="datos-ejemplo"><code>semana,inicio,lat,lon,familia,avisos
+        <pre class="datos-ejemplo" tabindex="0" role="region" aria-label="Ejemplo del archivo"><code>semana,inicio,lat,lon,familia,avisos
 2026-W50,2026-12-07,-33.4389,-70.6459,delito,6</code></pre>
         <p class="suave chico">La fila de ejemplo es inventada, solo para mostrar el formato.</p>
       </section>

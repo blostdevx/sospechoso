@@ -22,6 +22,7 @@ fn app() -> (Router, Db) {
     ENV.call_once(|| unsafe {
         std::env::set_var("SOSPECHOSO_CLAVE_MAESTRA", "k1:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef");
         std::env::set_var("SOSPECHOSO_ORIGEN", ORIGEN);
+        std::env::set_var("SOSPECHOSO_REGISTRO_CLAVE", "1");
         std::env::remove_var("SOSPECHOSO_PEPPER");
     });
     let db = Db::en_memoria();

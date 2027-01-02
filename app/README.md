@@ -97,7 +97,7 @@ El comando muestra al final la ruta de la APK (queda en `gen/android/app/build/o
 2. Abre el emulador: `emulator -avd sospechoso`
 3. Instala la APK de debug para `x86_64` (paso anterior) y ábrela.
 
-**Antes de publicar una APK de release hay que cambiar esa dirección por la del servidor real** (`servidor()` en `web/app.js` y en los módulos `viaje`, `fotos`, `mapa` y `grupos`): en release no conecta. Sin nada configurado, la app de Android usa `http://10.0.2.2:8080`, que desde el emulador es el `127.0.0.1:8080` del computador. Para apuntar a otro servidor: **Yo → Tu privacidad → Servidor**. Fuera de esas dos direcciones de desarrollo, la dirección tiene que ser `https://`.
+Sin nada configurado, la app se conecta a `https://sospechoso.vigoris.tech` (`servidor()` en `web/app.js` y en los módulos `viaje`, `fotos`, `mapa` y `grupos`). Si levantas tu propia instancia, cambia esa dirección. Para apuntar a otro servidor desde la app: **Yo → Tu privacidad → Servidor**. En el emulador usa `http://10.0.2.2:8080`, que es el `127.0.0.1:8080` del computador; solo funciona en la APK de debug. Fuera de las dos direcciones de desarrollo, tiene que ser `https://`.
 
 En un teléfono por USB: `adb reverse tcp:8080 tcp:8080` y en **Servidor** pon `http://127.0.0.1:8080`.
 

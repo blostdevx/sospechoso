@@ -310,7 +310,7 @@
     const TIRAS = 8;
     const catDe = (a) => CAT[a.categoria] || CAT.otro;
     const activo = (a) => ACTIVOS.has(a.estado);
-    const reducido = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reducido = () => document.documentElement.dataset.mov !== 'pleno';
     const iso = (t) => new Date(t * 1000).toISOString();
     const fechaLarga = (t) => new Date(t * 1000).toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
     function fechaHora(t) {

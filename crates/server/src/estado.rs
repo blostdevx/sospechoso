@@ -21,6 +21,7 @@ pub struct Limites {
     pub votos: Mutex<Limitador<i64>>,
     pub ordenar: Mutex<Limitador<i64>>,
     pub altas: Mutex<Limitador<IpAddr>>,
+    pub bajas: Mutex<Limitador<IpAddr>>,
     pub denuncias: Mutex<Limitador<i64>>,
     pub bloqueos: Mutex<Limitador<i64>>,
 }
@@ -47,11 +48,13 @@ impl Estado {
             defensa: Arc::new(crate::defensa::Defensa::desde_entorno()),
             vivas: Arc::new(crate::vivas::Vivas::desde_entorno()),
             limites: Arc::new(Limites {
-                reportes: Mutex::new(Limitador::new(Cubeta { capacidad: 5.0, por_segundo: 1.0 / 360.0 })),
+                reportes: Mutex::new(Limitador::new(Cubeta { capacidad: 5.0, por_segundo: 1.0 / 1200.0 })),
                 votos: Mutex::new(Limitador::new(Cubeta { capacidad: 30.0, por_segundo: 1.0 / 20.0 })),
                 ordenar: Mutex::new(Limitador::new(Cubeta { capacidad: 10.0, por_segundo: 1.0 / 60.0 })),
                 // Pasado esto no se cierra la puerta: se pide prueba de trabajo (defensa.rs).
                 altas: Mutex::new(Limitador::new(Cubeta { capacidad: 10.0, por_segundo: 1.0 / 300.0 })),
+                // «Borrar mis datos» borra en cascada: nadie necesita hacerlo seguido.
+                bajas: Mutex::new(Limitador::new(Cubeta { capacidad: 5.0, por_segundo: 1.0 / 900.0 })),
                 denuncias: Mutex::new(Limitador::new(Cubeta { capacidad: 10.0, por_segundo: 1.0 / 120.0 })),
                 bloqueos: Mutex::new(Limitador::new(Cubeta { capacidad: 10.0, por_segundo: 1.0 / 120.0 })),
             }),
@@ -90,8 +93,10 @@ impl Estado {
                         l.limpiar(t, 3600.0);
                     }
                 }
-                if let Ok(mut l) = estado.limites.altas.lock() {
-                    l.limpiar(t, 3600.0);
+                for l in [&estado.limites.altas, &estado.limites.bajas] {
+                    if let Ok(mut l) = l.lock() {
+                        l.limpiar(t, 5400.0);
+                    }
                 }
             }
         });

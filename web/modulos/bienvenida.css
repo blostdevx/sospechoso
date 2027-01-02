@@ -1,0 +1,83 @@
+/* Pantalla de carga (escrita en index.html) */
+.carga { position: fixed; inset: 0; z-index: 60; display: grid; place-content: center; justify-items: center; gap: 22px; padding: 24px; background: var(--suelo); color: var(--tinta); animation: carga-respaldo 0s linear 6s forwards; }
+.carga.se-va { opacity: 0; transition: opacity 280ms steps(6, end); }
+@keyframes carga-respaldo { to { visibility: hidden; opacity: 0; translate: 0 -120vh; } }
+.carga .quiltro { width: 160px; height: 128px; animation: none; }
+.carga svg.matriz { --p: clamp(4px, 1.35vw, 8px); }
+.carga-via { position: relative; display: flex; justify-content: space-between; width: min(74vw, 340px); }
+.carga-via::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 6px; margin-top: -3px; background: repeating-linear-gradient(90deg, var(--tinta) 0 10px, transparent 10px 16px); }
+.carga-via i { position: relative; width: 22px; height: 22px; background: var(--suelo); border: 4px solid var(--tinta); border-radius: 50% !important; }
+.carga p { margin: 0; font-family: var(--mono); font-weight: 700; }
+.carga-133 { position: absolute; left: 0; right: 0; bottom: max(22px, env(safe-area-inset-bottom)); text-align: center; }
+.carga-133 a, .bv-133 a { display: inline-block; padding: 10px 4px; color: inherit; font-weight: 800; }
+.carga.viva { animation: none; }
+.carga-riel { position: absolute; left: 0; right: 0; top: 50%; height: 6px; margin-top: -3px; background: var(--franja); outline: 2px solid var(--tinta); transform: scaleX(0); transform-origin: 0 50%; transition: transform 260ms linear; }
+.carga-via i.lista { background: #ffd21f; }
+.carga-txt { display: flex; justify-content: space-between; gap: 16px; width: min(74vw, 340px); }
+.carga-n { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.carga-igual[hidden] { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .carga .quiltro { animation: carga-salto 0.6s steps(2, end) infinite; }
+  .carga-via i.lista { animation: carga-parada 260ms steps(4, end); }
+}
+@keyframes carga-parada { from { scale: 1.7; } }
+/* se abre como cortina de metro: el letrero sube y deja ver el mapa ya dibujado */
+:root[data-mov="pleno"] .carga.se-va { opacity: 1; clip-path: inset(0 0 100% 0); transition: clip-path 600ms steps(14, end); }
+:root[data-mov="pleno"] .carga.se-va .quiltro { animation: none; translate: 0 -14px; transition: translate 160ms steps(3, end); }
+@keyframes carga-salto { 50% { translate: 0 -8px; } }
+
+/* Bienvenida */
+.bienvenida { position: fixed; inset: 0; z-index: 29; overflow: auto; background: var(--suelo); display: grid; place-items: center; }
+.bv-caja { display: grid; gap: 18px; width: 100%; max-width: 480px; padding: max(24px, env(safe-area-inset-top)) 20px max(20px, env(safe-area-inset-bottom)); }
+.bv-caja header { display: grid; gap: 14px; }
+.bv-caja h1 { margin: 0; font-size: clamp(1.6rem, 7vw, 2.1rem); line-height: 1.12; text-wrap: balance; }
+.bv-caja h1:focus { outline: none; }
+.bv-caja .quiltro { width: 100px; height: 80px; }
+.bv-por { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.bv-por li { padding-left: 14px; border-left: 6px solid var(--franja); font-family: var(--fuente); line-height: 1.45; }
+.bv-botones { display: grid; gap: 12px; }
+.bv-botones .btn.grande { min-height: 64px; font-size: 1.15rem; }
+.bv-otros { display: flex; flex-wrap: wrap; gap: 10px; }
+.bv-otros .btn { flex: 1 1 auto; }
+.bv-pie { display: flex; justify-content: space-between; gap: 12px; }
+.bv-pie .enlace { min-height: 44px; font-size: 0.95rem; }
+.bv-133 { margin: 0; padding-top: 4px; border-top: 2px solid var(--borde); text-align: center; }
+@media (min-width: 720px) {
+  .bienvenida { background: rgb(8 10 14 / 58%); padding: 24px; }
+  .bv-caja { background: var(--placa); border: 2px solid var(--borde); box-shadow: var(--sombra-alta); padding: 28px; }
+}
+
+/* Caja de cuenta, instalar y guía de niveles */
+.caja-cuenta { display: grid; gap: 12px; padding: 18px; background: linear-gradient(var(--franja) 0 0) top / 100% 10px no-repeat var(--placa); padding-top: 28px; border: 2px solid var(--borde); box-shadow: var(--sombra); }
+.caja-cuenta :is(h2, p) { margin: 0; }
+.caja-cuenta .enlace { min-height: 44px; }
+.cta-g { width: 22px; height: 22px; flex: none; }
+/* Botón de Google como en todos lados: fondo blanco y la G en sus colores, también en oscuro */
+.btn.btn-google { background: #fff; color: #1f1f1f; gap: 12px; }
+.btn.btn-google:hover { background: #f2f2f2; }
+.franja-instalar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 20px; padding: 14px; background: var(--placa); border: 2px solid var(--borde); box-shadow: var(--sombra); }
+.franja-instalar p { flex: 1 1 180px; margin: 0; }
+.franja-instalar > div { display: flex; gap: 10px; }
+.pasos-inst { display: grid; gap: 10px; padding-left: 1.4em; }
+.suma { list-style: none; margin: 0; padding: 0; border-top: 2px solid var(--borde); }
+.suma li { display: grid; grid-template-columns: 56px 1fr; gap: 10px; align-items: baseline; padding: 10px 0; border-bottom: 1px solid var(--regla); }
+.suma li > b { font-size: 1.2rem; font-weight: 800; }
+.suma li > span { display: grid; gap: 2px; }
+.tabla-niveles { overflow-x: auto; }
+.tabla-niveles table { width: 100%; border-collapse: collapse; }
+.tabla-niveles :is(th, td) { padding: 9px 8px; text-align: left; border-bottom: 1px solid var(--regla); }
+.tabla-niveles thead th { border-bottom: 2px solid var(--borde); font-size: 0.82rem; }
+.tabla-niveles :is(td, thead th:not(:first-child)) { text-align: right; }
+.precision { display: grid; gap: 4px; margin: 0; padding: 10px 12px; border-left: 6px solid var(--regla); }
+.precision.mala { border-color: var(--franja); background: color-mix(in srgb, var(--franja) 18%, transparent); }
+
+/* Crear cuenta: avance y código del correo */
+.cta-avance { display: flex; gap: 8px; list-style: none; margin: 0; padding: 0; }
+.cta-avance li { flex: 1; height: 10px; border: 2px solid var(--borde); background: var(--placa); }
+.cta-avance .hecho { background: var(--tinta); }
+.cta-avance .actual { background: var(--franja); }
+.cta-o { display: flex; align-items: center; gap: 12px; margin: 0; color: var(--tinta-2); font-weight: 700; }
+.cta-o::before, .cta-o::after { content: ""; flex: 1; height: 2px; background: var(--regla); }
+.cta-correo-caja { display: grid; gap: 14px; }
+.cta-correo { overflow-wrap: anywhere; }
+input.cta-codigo { text-align: center; font-size: clamp(1.5rem, 7.5vw, 2.1rem); font-weight: 800; letter-spacing: 0.24em; text-indent: 0.24em; }

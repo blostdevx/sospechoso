@@ -98,6 +98,7 @@ svg.matriz .r { fill: var(--alarma); }
 }
 /* El nombre de la categoría cabe siempre: en pantallas angostas el ícono va arriba. */
 .cat > span:last-child { min-width: 0; }
+.cat.urgente:hover small { color: var(--tinta); }
 @media (max-width: 419px) {
   .cat { flex-direction: column; align-items: flex-start; gap: 6px; }
 }
@@ -211,3 +212,105 @@ b, strong { font-family: var(--mono); letter-spacing: -0.02em; }
   .panel-cerca { border: 2px solid var(--borde); box-shadow: var(--sombra-alta); }
   .hoja { border-bottom: 2px solid var(--borde); box-shadow: var(--sombra-alta); }
 }
+
+/* ---------- encuadre: nada se sale, nada se pega ---------- */
+/* letreros: puntos llenos y aire entre líneas */
+.matrices { gap: calc(var(--p) * 3) calc(var(--p) * 3.5); padding-block: 4px 6px; }
+
+/* botones: el texto de dos líneas respira y crece con el botón */
+:is(.btn, .voto, .cat, .opcion, .mismo, .segmentos button):not(.icono) { height: auto; padding-block: 10px; line-height: 1.25; text-wrap: balance; }
+.btn > svg.ic, .btn > svg { flex: none; }
+.btn > span { min-width: 0; }
+
+/* barra de secciones: palabras completas dentro de su pastilla */
+.nav { padding-inline: 4px; }
+.nav a { padding: 8px 1px 9px; gap: 4px; font-size: 0.7rem; letter-spacing: -0.03em; text-transform: none; line-height: 1.1; white-space: nowrap; }
+.nav .nav-ind { inset: 3px 1px; }
+.nav .avisar .disco { width: 50px; height: 50px; margin-top: -16px; }
+.nav .avisar .disco svg { width: 26px; height: 26px; }
+
+/* títulos de sección y de pantalla */
+.seccion > header { flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+.seccion > header > .suave { white-space: nowrap; }
+:is(.portada, .feria-titulo) > div, .portada .fila > div { display: grid; gap: 6px; min-width: 0; }
+.portada .fila, .feria-titulo { align-items: center; }
+.meta { text-wrap: pretty; }
+.t-texto { line-height: 1.45; }
+
+/* piezas de módulos con el mismo borde y sombra que el resto */
+:is(.ayuda-op, .viaje-minutos button, .enc-colores button, .chip-feria, .g-tarjeta) { border: 2px solid var(--borde); box-shadow: var(--sombra-chica); }
+:is(.ayuda-op, .viaje-minutos button, .enc-colores button, .chip-feria):active { translate: 2px 2px; box-shadow: 0 0 0 var(--sombra-color); }
+.feria-disco, .entrada[href="#feria"] .disco { border: 2px solid var(--borde); }
+.feria { grid-template-columns: minmax(0, 1fr); }
+.feria-pestanas { display: flex; }
+.feria-pestanas button { flex: 1 1 auto; padding-inline: 10px; font-size: 0.86rem; letter-spacing: -0.03em; }
+
+/* recorrido de Avisar: la vía llega hasta el cuadro, no lo cruza */
+.recorrido li::before { top: 10px; left: calc(-50% + 15px); right: calc(50% + 15px); border-top: 4px dotted var(--tinta-2); }
+.recorrido li:is(.hecho, .actual)::before { border-top: 4px solid var(--borde); }
+.recorrido li i { border-width: 3px; border-color: var(--borde); }
+
+/* ajustes: las descripciones en Atkinson, más fáciles de leer */
+.ajuste > span { display: grid; gap: 3px; min-width: 0; }
+.ajuste > .btn, .ajuste > .interruptor { flex: none; }
+:is(.ajuste, .panel-estado, .tablero, .hoja, .precision, .caja-cuenta) :is(.chico, small):not(.num, .meta) { font-family: var(--fuente); letter-spacing: 0; }
+.ajuste:has(+ .segmentos) { padding-bottom: 0; min-height: 0; }
+.segmentos { margin-bottom: 14px; }
+
+/* filtros: se desvanecen a la derecha cuando hay más */
+@media (max-width: 1023px) {
+  .filtros { padding-right: 44px; mask-image: linear-gradient(90deg, #000 calc(100% - 36px), transparent); }
+}
+@media (min-width: 768px) and (max-width: 1023px) {
+  .filtros { flex-wrap: nowrap; overflow-x: auto; }
+}
+:is(.panel-estado, .tablero) .marca-urgente { flex: none; }
+.estado { white-space: nowrap; }
+.matrices { padding-bottom: 8px; }
+.titular, .g-vista h3, .portada h3 { font-family: var(--mono); letter-spacing: -0.03em; }
+:is(.tablero, .caja-cuenta, .escala) + .seccion { margin-top: 12px; }
+.tarjeta .meta { letter-spacing: 0; }
+@media (max-width: 389px) { .nav a { font-size: 0.655rem; } }
+.cta-cab > div { display: grid; gap: 6px; }
+.g-vacio-lema { font-family: var(--mono); letter-spacing: -0.03em; }
+.copiable { width: 100%; min-height: 120px; padding: 12px; }
+.panel-estado .ubica-duda { grid-column: 1 / -1; display: grid; gap: 10px; margin-top: 4px; padding: 12px; border: 2px solid var(--tinta); background: var(--placa); }
+.panel-estado .ubica-duda p { display: flex; gap: 10px; font-size: 0.92rem; line-height: 1.4; overflow: visible; }
+.ubica-duda svg.ic { flex: none; margin-top: 1px; }
+.ubica-duda > div { display: flex; flex-wrap: wrap; gap: 10px; }
+.ubica-duda .btn { flex: 1 1 auto; min-height: 44px; padding: 8px 10px; font-size: 0.9rem; white-space: nowrap; }
+/* sin puntos apagados en los letreros chicos: a este tamaño solo ensucian */
+@media (max-width: 1023px) {
+  :is(.panel-estado, .tablero) svg.matriz.fondo { background: none; }
+  .panel-estado.urgente { padding-top: 12px; }
+}
+.sos-mas > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+.caja-cuenta { margin-bottom: 14px; }
+.caja-cuenta .btn-google { font-size: 0.98rem; padding-inline: 10px; white-space: nowrap; }
+.viaje-grupo legend { text-transform: none; letter-spacing: -0.02em; font-size: 1.02rem; }
+/* créditos del mapa: en la misma columna que el botón de ubicarme */
+@media (max-width: 1023px) { .casa .maplibregl-ctrl-top-right { top: 118px; right: 2px; } }
+
+/* Compartir y opciones van dentro de la tarjeta: sin caja ni sombra, para que no parezcan recortados. */
+.cab :is(.compartir, .opciones) { box-shadow: none; }
+.cab :is(.compartir, .opciones):hover { background: var(--suelo-2); }
+.det-pie { display: grid; gap: 10px; }
+.det-pie .btn { width: 100%; }
+.campo > .suave.chico, .cta-form ~ .chico, .cta-form .chico { font-family: var(--fuente); letter-spacing: 0; }
+@media (prefers-color-scheme: dark) {
+  .casa .maplibregl-ctrl-group .maplibregl-ctrl-icon { filter: invert(1); }
+}
+.cat > span:last-child { overflow-wrap: anywhere; hyphens: auto; }
+
+/* Con letra muy grande, las columnas se quedan dentro de la pantalla y el texto baja de línea. */
+.vista, .seccion, .tablero, .caja-cuenta, .hoja, .hoja-cuerpo { grid-template-columns: minmax(0, 1fr); }
+.tablero .fila > div { min-width: 0; }
+:root[data-letra] .caja-cuenta .btn-google { white-space: normal; }
+@media (max-width: 1023px) { .casa .maplibregl-ctrl-top-right { top: calc(74px + max(48px, 3rem)); } :root[data-botones] .casa .maplibregl-ctrl-top-right { top: calc(90px + max(48px, 3rem)); } }
+.estacion { grid-template-columns: minmax(0, 1fr); }
+.estacion .cab > :is(h2, h3) { min-width: 0; overflow-wrap: anywhere; }
+.segmentos { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+:root[data-letra="enorme"] .segmentos { grid-template-columns: minmax(0, 1fr); }
+:root[data-letra="enorme"] .feria-pestanas { flex-direction: column; }
+/* Lo que entra animado desde el costado no ensancha la página. */
+@media (max-width: 1023px) { #vista { overflow-x: clip; } }

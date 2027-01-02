@@ -6,7 +6,7 @@ use crate::estado::{Estado, ahora, ahora_f};
 use crate::identidad::sesion::IpLimite;
 use axum::extract::{FromRequestParts, Path, Query, State};
 use axum::http::request::Parts;
-use axum::http::{StatusCode, header};
+use axum::http::{HeaderMap, StatusCode, header};
 use axum::response::sse::{Event, KeepAlive, Sse};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
@@ -252,7 +252,10 @@ async fn alta(State(e): State<Estado>, IpLimite(ip): IpLimite, cuerpo: axum::bod
     Ok((StatusCode::CREATED, Json(serde_json::json!({ "token": token }))))
 }
 
-async fn baja(State(e): State<Estado>, Dispositivo(d): Dispositivo) -> Result<StatusCode, ErrorApi> {
+async fn baja(State(e): State<Estado>, IpLimite(ip): IpLimite, Dispositivo(d): Dispositivo) -> Result<StatusCode, ErrorApi> {
+    if let Some(ip) = ip {
+        limitar(&e.limites.bajas, ip)?;
+    }
     let db = e.db.clone();
     bloqueante(move || db.borrar_dispositivo(d)).await??;
     Ok(StatusCode::NO_CONTENT)
@@ -297,6 +300,9 @@ struct NuevoReporte {
     lat: f64,
     lon: f64,
     unir_a: Option<i64>,
+    /// La app no pudo leer el GPS y el punto se marcó a mano.
+    #[serde(default)]
+    sin_gps: bool,
 }
 
 #[derive(Serialize)]
@@ -307,7 +313,16 @@ struct Reportado {
     veredicto: Veredicto,
 }
 
-async fn reportar(State(e): State<Estado>, Dispositivo(d): Dispositivo, IpLimite(ip): IpLimite, Json(b): Json<NuevoReporte>) -> Result<(StatusCode, Json<Reportado>), ErrorApi> {
+/// `motivo`: `usado`, `red` o `lugar`. La app lo explica con estas mismas palabras.
+fn cuenta_requerida(motivo: &str, mensaje: &str) -> ErrorApi {
+    ErrorApi::con_detalle(StatusCode::FORBIDDEN, mensaje, serde_json::json!({ "codigo": "cuenta_requerida", "motivo": motivo }))
+}
+
+fn es_app(h: &HeaderMap) -> bool {
+    h.get(crate::identidad::sesion::CABECERA_CLIENTE).and_then(|v| v.to_str().ok()) == Some("app")
+}
+
+async fn reportar(State(e): State<Estado>, Dispositivo(d): Dispositivo, IpLimite(ip): IpLimite, cabeceras: HeaderMap, Json(b): Json<NuevoReporte>) -> Result<(StatusCode, Json<Reportado>), ErrorApi> {
     let cat = categoria(&b.categoria)?;
     let punto = Punto::new(b.lat, b.lon).ok_or_else(|| ErrorApi::new(StatusCode::BAD_REQUEST, "Ubicación inválida"))?;
     let veredicto = moderacion::revisar(&b.texto, cat);
@@ -319,29 +334,67 @@ async fn reportar(State(e): State<Estado>, Dispositivo(d): Dispositivo, IpLimite
             detalle: serde_json::to_value(&veredicto).ok(),
         });
     }
-    limitar(&e.limites.reportes, d)?;
+    let db = e.db.clone();
+    let cuenta = bloqueante(move || db.con(|c| crate::identidad::cuenta_de_dispositivo(c, d))).await??;
+    // Con cuenta, el tope es de la cuenta: usar varios teléfonos no lo multiplica.
+    limitar(&e.limites.reportes, cuenta.map_or(d, |c| -c))?;
+    let sin_cuenta = cuenta.is_none() && defensa::cuentas_para(es_app(&cabeceras));
     let publico_punto = punto.difuminar(CELDA_M);
     let rumor = veredicto.es_rumor();
     let texto = veredicto.texto_publico.clone();
-    let db = e.db.clone();
     let t = ahora();
+    let mut callado = false;
+    if sin_cuenta {
+        if b.sin_gps {
+            return Err(cuenta_requerida("lugar", "Sin GPS no podemos saber si estás cerca. Crea una cuenta gratis para marcar el lugar a mano."));
+        }
+        let db = e.db.clone();
+        if !bloqueante(move || db.gastar_aviso_sin_cuenta(d)).await?? {
+            // ¿Es el mismo de antes, que llegó pero cuya respuesta se perdió?
+            let (db, igual) = (e.db.clone(), texto.clone());
+            if let Some(fila) = bloqueante(move || db.repetido(d, cat, &publico_punto, &igual, t - 24 * 3600)).await?? {
+                let mut inc = publico(&fila, t, None);
+                inc.mio = true;
+                return Ok((StatusCode::OK, Json(Reportado { incidente: inc, nuevo: false, numeros: emergencia::numeros_para(cat), veredicto })));
+            }
+            return Err(cuenta_requerida("usado", "Ya usaste tu aviso sin cuenta. Crea una gratis para seguir avisando."));
+        }
+        match e.defensa.sin_cuenta(ip, cat.avisa_al_instante()) {
+            defensa::Cupo::Libre => {}
+            defensa::Cupo::Callado => callado = true,
+            defensa::Cupo::Lleno => {
+                let db = e.db.clone();
+                bloqueante(move || db.devolver_aviso_sin_cuenta(d)).await??;
+                return Err(cuenta_requerida("red", "Desde tu conexión ya se publicaron varios avisos sin cuenta. Crea una gratis para avisar."));
+            }
+        }
+    }
+    let db = e.db.clone();
     let (defensa, red) = (e.defensa.clone(), e.defensa.red(ip));
     // Si publica una cuenta oficial, el aviso queda con su nombre y confirmado (modulos/operador.rs).
-    let (fila, nuevo) = bloqueante(move || {
+    let hecho = bloqueante(move || {
         // El aviso se publica siempre; esto decide si además suena. Lo que no es
         // urgente, de un recién llegado, espera a otro vecino.
         let (nuevo_vecino, salto) = db.con(|c| -> rusqlite::Result<_> {
             Ok((defensa::recien_llegado(c, d, t)?, defensa::salto_imposible(c, d, &publico_punto, t)?))
         })?;
         let retenido = if cat.avisa_al_instante() {
-            defensa.retener(&defensa::Contexto { nuevo_vecino, salto, punto: &publico_punto, ip, texto: &texto })
+            defensa.retener(&defensa::Contexto { nuevo_vecino, salto, punto: &publico_punto, ip, texto: &texto }) || callado
         } else {
             nuevo_vecino
         };
         let datos = NuevoAviso { categoria: cat, punto: publico_punto, texto: &texto, rumor, unir_a: b.unir_a, retenido, red };
-        db.publicar(d, &datos, t).and_then(|(f, n)| crate::modulos::operador::tras_reportar(&db, d, f, n, t))
+        let (f, n) = db.publicar(d, &datos, t)?;
+        // Ya está publicado: si falla lo que sigue, el aviso no se pierde ni se cobra dos veces.
+        Ok::<_, rusqlite::Error>(crate::modulos::operador::tras_reportar(&db, d, f.clone(), n, t).unwrap_or((f, n)))
     })
-    .await??;
+    .await
+    .and_then(|r| r.map_err(ErrorApi::from));
+    if hecho.is_err() && sin_cuenta {
+        let db = e.db.clone();
+        let _ = bloqueante(move || db.devolver_aviso_sin_cuenta(d)).await;
+    }
+    let (fila, nuevo) = hecho?;
     let mut inc = publico(&fila, t, None);
     inc.mio = true;
     let _ = e.eventos.send(EventoVivo {
@@ -489,6 +542,13 @@ struct LogroInfo {
 
 #[derive(Serialize)]
 struct Perfil {
+    /// Los puntos se juntan siempre; el nivel solo pesa con una cuenta.
+    con_cuenta: bool,
+    cuentas_disponibles: bool,
+    /// Sin cuenta: ¿ya usó su único aviso?
+    aviso_usado: bool,
+    /// Cuánto suma hoy su palabra. `None`: cuenta junto a los demás sin peso propio.
+    peso: Option<f64>,
     puntos: i64,
     nivel: &'static str,
     siguiente_nivel_en: Option<i64>,
@@ -497,12 +557,25 @@ struct Perfil {
     historial: juego::Historial,
 }
 
-async fn perfil(State(e): State<Estado>, Dispositivo(d): Dispositivo) -> Result<Json<Perfil>, ErrorApi> {
+async fn perfil(State(e): State<Estado>, Dispositivo(d): Dispositivo, cabeceras: HeaderMap) -> Result<Json<Perfil>, ErrorApi> {
     let db = e.db.clone();
-    let (puntos, historial) = bloqueante(move || db.perfil(d)).await??;
+    let t = ahora();
+    let (q, peso, usado) = bloqueante(move || {
+        db.con(|c| -> rusqlite::Result<_> {
+            let peso = if defensa::recien_llegado(c, d, t)? { None } else { Some(defensa::peso(c, d, t)?) };
+            let usado: bool = c.query_row("SELECT avisos > 0 FROM dispositivos WHERE id = ?1", [d], |r| r.get(0))?;
+            Ok((defensa::quien(c, d)?, peso, usado))
+        })
+    })
+    .await??;
+    let (con_cuenta, puntos, historial) = (q.cuenta.is_some(), q.puntos, q.historial);
     let nivel = Nivel::desde_puntos(puntos);
     let siguiente = [30, 100, 250, 600].into_iter().find(|u| *u > puntos);
     Ok(Json(Perfil {
+        con_cuenta,
+        cuentas_disponibles: defensa::cuentas_para(es_app(&cabeceras)),
+        aviso_usado: usado && !con_cuenta,
+        peso: peso.map(|p| (p * 10.0).round() / 10.0),
         puntos,
         nivel: nivel.nombre(),
         siguiente_nivel_en: siguiente.map(|u| u - puntos),

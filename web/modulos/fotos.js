@@ -1,7 +1,7 @@
 // Módulo fotos: fotos en los avisos, privadas por diseño. AGPL-3.0-or-later.
-// En el teléfono la foto se achica a 1600 px y se vuelve a dibujar en un canvas
-// (eso le borra EXIF y GPS). Si el navegador trae FaceDetector, las caras se
-// tapan solas; después la persona tapa con el dedo, o con botones, lo que falte.
+// En el teléfono la foto se achica a 720p y se vuelve a dibujar en un canvas
+// (eso le borra EXIF y GPS). Las caras se buscan en el mismo teléfono (modulos/caras.js)
+// y se tapan solas; después la persona tapa con el dedo, o con botones, lo que falte.
 // Lo tapado no se puede destapar: se pinta sobre los píxeles. La foto se sube
 // después de publicar, así nunca atrasa el aviso.
 (window.SOSP_MODULOS = window.SOSP_MODULOS || []).push(function (s) {
@@ -9,10 +9,11 @@
   const { $, $$, esc, ic } = s;
   const MAX = 3;
   const LADO = 1600;
+  const LARGO = 1280;
+  const CORTO = 720;
   const VENTANA = 30 * 60;
-  const PESO_MAX = 1.9 * 1024 * 1024;
   const ACTIVOS = new Set(['sin_confirmar', 'probable', 'confirmado']);
-  const hayDetector = 'FaceDetector' in window;
+  const hayDetector = 'Worker' in window;
   const PINCELES = [['Chico', 1.3], ['Mediano', 2.3], ['Grande', 3.6]];
   const GUIA = {
     delito: 'La foto es del lugar o de lo dañado: la reja, la ventana, el auto. Nunca de una persona: no se aceptan fotos de sospechosos.',
@@ -36,7 +37,7 @@
     const propio = s.guardado.leer('servidor', '');
     if (propio) return propio.replace(/\/+$/, '');
     if (!s.enTauri && /^https?:$/.test(location.protocol)) return '';
-    return 'http://10.0.2.2:8080';
+    return 'https://sospechoso.vigoris.tech';
   }
   const ahora = () => (s.estado.ahora || Math.floor(Date.now() / 1000)) + Math.max(0, Math.round((Date.now() - (s.estado.actualizado || Date.now())) / 1000));
   const aviso = (id) => s.estado.avisos.find((a) => a.id === id);
@@ -226,7 +227,7 @@
       (lleno ? '<p class="suave chico">Ya tienes 3 fotos, el máximo por aviso.</p>'
         : '<div class="acciones"><button class="btn" type="button" data-accion="foto-camara">' + ic('i-camara') + 'Sacar foto</button>' +
           '<button class="btn" type="button" data-accion="foto-galeria">' + ic('i-galeria') + 'De la galería</button></div>') +
-      '<p class="suave chico">Antes de subirla, la app le quita la ubicación y los datos ocultos del archivo. Tú tapas caras, patentes y números de casa.</p>';
+      '<p class="suave chico">Antes de subirla, la app le quita la ubicación y los datos ocultos del archivo. También intenta tapar las caras: revísalas tú, y tapa patentes y números de casa.</p>';
     const extra = ' <span class="suave">(opcional' + (adjuntas.length ? ', ' + adjuntas.length + ' de ' + MAX : '') + ')</span>';
     const titulo = 'Foto' + extra;
     if (urgente) {
@@ -530,16 +531,49 @@
     ed.tapados += n;
     return n;
   }
+  // Las caras se buscan aquí mismo, en un Worker: derecha y con la foto inclinada
+  // a cada lado, porque el detector solo conoce caras más o menos derechas.
+  const GIROS = [0, -0.45, 0.45];
+  const LADO_BUSCA = 720;
+  async function buscarCaras(canvas) {
+    const obrero = new Worker('modulos/caras.js');
+    const pedir = (m) => new Promise((ok, mal) => {
+      const reloj = setTimeout(() => mal(new Error('demora')), 15000);
+      obrero.onmessage = (r) => { clearTimeout(reloj); if (r.data.error) mal(new Error(r.data.error)); else ok(r.data.caras); };
+      obrero.onerror = () => { clearTimeout(reloj); mal(new Error('sin detector')); };
+      obrero.postMessage(m, [m.rgba.buffer]);
+    });
+    try {
+      const k = Math.min(1, LADO_BUSCA / Math.max(canvas.width, canvas.height));
+      const w = Math.round(canvas.width * k), h = Math.round(canvas.height * k);
+      const c = document.createElement('canvas');
+      c.width = w;
+      c.height = h;
+      const x = c.getContext('2d', { willReadFrequently: true });
+      const halladas = [];
+      for (const giro of GIROS) {
+        x.setTransform(1, 0, 0, 1, 0, 0);
+        x.clearRect(0, 0, w, h);
+        x.translate(w / 2, h / 2);
+        x.rotate(giro);
+        x.drawImage(canvas, -w / 2, -h / 2, w, h);
+        const caras = await pedir({ w, h, rgba: x.getImageData(0, 0, w, h).data, umbral: giro ? 8 : 5 });
+        const co = Math.cos(-giro), se = Math.sin(-giro);
+        for (const f of caras) {
+          const dx = f.x - w / 2, dy = f.y - h / 2;
+          const cara = { x: (dx * co - dy * se + w / 2) / k, y: (dx * se + dy * co + h / 2) / k, lado: f.lado / k };
+          if (!halladas.some((o) => Math.hypot(o.x - cara.x, o.y - cara.y) < Math.max(o.lado, cara.lado) * 0.5)) halladas.push(cara);
+        }
+      }
+      return halladas;
+    } finally { obrero.terminate(); }
+  }
   async function detectarCaras(e) {
     if (!hayDetector) return;
-    let caras = [];
-    try { caras = await new window.FaceDetector({ fastMode: false, maxDetectedFaces: 20 }).detect(e.canvas); } catch { caras = null; }
+    let caras = null;
+    try { caras = await buscarCaras(e.canvas); } catch { /* la persona las tapa a mano */ }
     if (ed !== e) return;
-    for (const c of caras || []) {
-      const b = c.boundingBox;
-      const mx = b.width * 0.3, my = b.height * 0.4;
-      taparZona(b.x - mx, b.y - my, b.x + b.width + mx, b.y + b.height + my);
-    }
+    for (const f of caras || []) taparZona(f.x - f.lado * 0.65, f.y - f.lado * 0.75, f.x + f.lado * 0.65, f.y + f.lado * 0.75);
     const caja = $('#foto-caras');
     if (!caja) return;
     caja.innerHTML = caras === null ? ic('i-info') + '<span>No pudimos buscar caras en esta foto. Revísala con calma y tápalas tú.</span>'
@@ -551,17 +585,16 @@
   // ---------- exportar: el canvas se vuelve a codificar (sin EXIF ni GPS) ----------
   const aBlob = (c, tipo, q) => new Promise((ok) => c.toBlob(ok, tipo, q));
   async function exportar(c) {
-    let blob = await aBlob(c, 'image/webp', 0.82);
-    if (!blob || blob.type !== 'image/webp') blob = await aBlob(c, 'image/jpeg', 0.85);
-    if (blob && blob.size > PESO_MAX) blob = await aBlob(c, 'image/jpeg', 0.7);
-    if (blob && blob.size > PESO_MAX) {
-      const k = Math.sqrt(PESO_MAX / blob.size) * 0.85;
-      const m = document.createElement('canvas');
-      m.width = Math.round(c.width * k);
-      m.height = Math.round(c.height * k);
-      m.getContext('2d').drawImage(c, 0, 0, m.width, m.height);
-      blob = await aBlob(m, 'image/jpeg', 0.75);
-    }
+    // Se edita en grande, para encontrar bien las caras, y se manda en 720p.
+    const k = Math.min(1, LARGO / Math.max(c.width, c.height), CORTO / Math.min(c.width, c.height));
+    const m = document.createElement('canvas');
+    m.width = Math.round(c.width * k);
+    m.height = Math.round(c.height * k);
+    const x = m.getContext('2d');
+    x.imageSmoothingQuality = 'high';
+    x.drawImage(c, 0, 0, m.width, m.height);
+    let blob = await aBlob(m, 'image/webp', 0.8);
+    if (!blob || blob.type !== 'image/webp') blob = await aBlob(m, 'image/jpeg', 0.8);
     return blob;
   }
   function miniatura(c, lado = 240) {

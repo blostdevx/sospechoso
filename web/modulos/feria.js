@@ -844,7 +844,7 @@
   s.oir('vista', (nombre) => {
     if (nombre !== 'feria') clearInterval(relojChat);
     // La feria vive bajo la pestaña Comunidad.
-    if (nombre === 'feria') $('.nav a[data-ir="comunidad"]')?.setAttribute('aria-current', 'page');
+    if (nombre === 'feria') s.marcarNav('comunidad');
     if (nombre === 'comunidad' || nombre === 'yo' || nombre === 'feria') actualizarResumen();
     vistaAnterior = nombre;
   });

@@ -1,10 +1,10 @@
 //! Identidad: cuentas opcionales con MFA, sesiones, roles con alcance y
 //! registro de auditoría encadenado.
 //!
-//! La cuenta nunca hace falta para leer, avisar ni usar SOS: cada teléfono
-//! sigue siendo un dispositivo anónimo con su token (api::Dispositivo). La
-//! cuenta sirve para cargos (junta de vecinos, moderación, municipio) y para
-//! juntar los puntos de varios teléfonos.
+//! Leer y usar SOS nunca piden cuenta: cada teléfono es un dispositivo anónimo
+//! con su token (api::Dispositivo). Sin cuenta se publica un solo aviso; con
+//! cuenta (Google o correo) se sigue publicando y el voto pesa por nivel.
+//! También sirve para cargos (junta de vecinos, moderación, municipio).
 //!
 //! Mapa del módulo (detalle y tabla de cumplimiento en docs/seguridad-identidad.md):
 //! - config: clave maestra (SOSPECHOSO_CLAVE_MAESTRA o archivo 0600), pepper, origen.
@@ -49,7 +49,15 @@ const ESQUEMA: &str = include_str!("esquema.sql");
 
 /// Corre después de los demás módulos: cargos de junta apunta a grupo_miembros.
 pub fn esquema(c: &Connection) -> rusqlite::Result<()> {
-    c.execute_batch(ESQUEMA)
+    c.execute_batch(ESQUEMA)?;
+    // Borrado con espera: cuándo se pidió y cuándo se cumple.
+    for columna in ["borrar_desde", "borrar_en"] {
+        let hay: i64 = c.query_row("SELECT COUNT(*) FROM pragma_table_info('cuentas') WHERE name = ?1", [columna], |r| r.get(0))?;
+        if hay == 0 {
+            c.execute_batch(&format!("ALTER TABLE cuentas ADD COLUMN {columna} INTEGER"))?;
+        }
+    }
+    Ok(())
 }
 
 // ---------- errores ----------
@@ -162,7 +170,7 @@ pub fn iguales(a: &[u8], b: &[u8]) -> bool {
 pub fn hay_administradores(c: &Connection, ahora: i64) -> rusqlite::Result<bool> {
     c.query_row(
         "SELECT EXISTS(SELECT 1 FROM roles_asignados r JOIN cuentas k ON k.id = r.cuenta_id
-          WHERE r.rol = 'administrador' AND k.estado = 'activa' AND (r.vence IS NULL OR r.vence > ?1))",
+          WHERE r.rol = 'administrador' AND k.estado = 'activa' AND k.borrar_en IS NULL AND (r.vence IS NULL OR r.vence > ?1))",
         [ahora],
         |r| r.get(0),
     )
@@ -172,7 +180,7 @@ pub fn hay_administradores(c: &Connection, ahora: i64) -> rusqlite::Result<bool>
 pub fn cuenta_de_dispositivo(c: &Connection, dispositivo: i64) -> rusqlite::Result<Option<i64>> {
     use rusqlite::OptionalExtension;
     c.query_row(
-        "SELECT d.cuenta_id FROM cuenta_dispositivos d JOIN cuentas k ON k.id = d.cuenta_id WHERE d.dispositivo_id = ?1 AND k.estado = 'activa'",
+        "SELECT d.cuenta_id FROM cuenta_dispositivos d JOIN cuentas k ON k.id = d.cuenta_id WHERE d.dispositivo_id = ?1 AND k.estado = 'activa' AND k.borrar_en IS NULL",
         [dispositivo],
         |r| r.get(0),
     )
@@ -183,6 +191,8 @@ pub fn cuenta_de_dispositivo(c: &Connection, dispositivo: i64) -> rusqlite::Resu
 pub fn olvidar(c: &Connection, ahora: i64) -> rusqlite::Result<()> {
     c.execute("DELETE FROM sesiones WHERE vence <= ?1", [ahora])?;
     c.execute("DELETE FROM cuentas WHERE estado = 'pendiente' AND creada < ?1", [ahora - cuentas::PENDIENTE_SEG])?;
+    cuentas::cumplir_borrados(c, ahora)?;
+    c.execute("DELETE FROM externa_reposo WHERE hasta <= ?1", [ahora])?;
     c.execute("DELETE FROM cuenta_accesos WHERE creado < ?1", [ahora - 90 * 86400])?;
     c.execute("DELETE FROM identidad_intentos WHERE ultimo < ?1", [ahora - 7 * 86400])?;
     c.execute("UPDATE solicitudes_rol SET estado = 'vencida' WHERE estado = 'pendiente' AND caduca <= ?1", [ahora])?;

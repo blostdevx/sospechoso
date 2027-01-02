@@ -1,6 +1,6 @@
 // Service worker: la app abre aunque no haya señal (solo en navegador).
-const CACHE = 'sospechoso-v6';
-const BASE = ['./', 'index.html', 'privacidad.html', 'terminos.html', 'estilos.css', 'mundo.css', 'movimiento.css', 'fuentes/jetbrains-mono-latin.woff2', 'fuentes/jetbrains-mono-latin-ext.woff2', 'app.js', 'modulos/vigoris.js', 'modulos/vigoris.css', 'icono.svg', 'manifest.webmanifest', 'fuentes/atkinson-hyperlegible-next-latin.woff2', 'fuentes/atkinson-hyperlegible-next-latin-ext.woff2'];
+const CACHE = 'sospechoso-v7';
+const BASE = ['./', 'index.html', 'privacidad.html', 'terminos.html', 'estilos.css', 'mundo.css', 'movimiento.css', 'fuentes/jetbrains-mono-latin.woff2', 'fuentes/jetbrains-mono-latin-ext.woff2', 'app.js', 'modulos/vigoris.js', 'modulos/vigoris.css', 'modulos/cuenta.js', 'modulos/cuenta.css', 'modulos/viaje.js', 'modulos/viaje.css', 'modulos/acceso.js', 'modulos/acceso.css', 'modulos/tutorial.js', 'modulos/tutorial.css', 'modulos/bienvenida.js', 'modulos/bienvenida.css', 'documento.css', 'documento.js', 'icono.svg', 'manifest.webmanifest', 'fuentes/atkinson-hyperlegible-next-latin.woff2', 'fuentes/atkinson-hyperlegible-next-latin-ext.woff2'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(BASE)).then(() => self.skipWaiting()));

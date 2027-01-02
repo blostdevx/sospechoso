@@ -32,6 +32,7 @@ Usa ubicación, puede tratar datos de delitos y de terceros que no usan la app, 
 | Perseguir a quien denuncia | Quien modera no ve quién denunció ni publicó | Bajo; quien administra la máquina sí podría |
 | Aviso falso que causa pánico | Ver [seguridad.md](seguridad.md) | Medio |
 | Texto enviado a la IA fuera de Chile | Apagada por defecto, opcional y explicada | Medio si se enciende: es transferencia internacional |
+| Correo o Google fuera de Chile al crear la cuenta | Se usa y se descarta; en la base queda solo una huella con clave. Se explica antes de crear la cuenta | Medio: es transferencia internacional y el proveedor de envíos puede conservar su registro |
 | Alojamiento fuera de Chile | Elegir proveedor y contrato | Por definir |
 | Pedidos de autoridades | Solo con respaldo legal, y se informa en transparencia | Por definir el procedimiento |
 

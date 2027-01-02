@@ -4,7 +4,8 @@
 //! registro que solo sirve para enrolar un factor. Con la primera passkey (o
 //! contraseña + app de códigos) la cuenta se activa, se entregan los 10 códigos
 //! de recuperación y la sesión se rota a una completa. Sin factor, la cuenta
-//! se borra sola a los 30 minutos.
+//! se borra sola a los 30 minutos. Esa vía solo se abre con
+//! SOSPECHOSO_REGISTRO_CLAVE=1: lo normal es Google o correo (externa.rs).
 
 use super::auditoria::{self, Entrada};
 use super::config::config;
@@ -31,6 +32,9 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 use webauthn_rs::prelude::{CredentialID, PublicKeyCredential, RegisterPublicKeyCredential, Uuid};
 
+#[path = "externa.rs"]
+mod externa;
+
 pub const PENDIENTE_SEG: i64 = 1800;
 pub const DESAFIO_SEG: i64 = 300;
 pub const DESAFIO_INTENTOS: u32 = 5;
@@ -41,7 +45,8 @@ const PAREJO: Duration = Duration::from_millis(600);
 pub fn rutas() -> Router<Estado> {
     Router::new()
         .route("/cuenta/estado", get(estado_servicio))
-        .route("/cuenta", post(registro).get(yo).delete(borrar_cuenta))
+        .route("/cuenta", post(registro).get(yo))
+        .route("/cuenta/borrar", post(borrar_cuenta))
         .route("/cuenta/passkeys/inicio", post(passkey_registro_inicio))
         .route("/cuenta/passkeys/fin", post(passkey_registro_fin))
         .route("/cuenta/passkeys/{id}", delete(borrar_passkey))
@@ -62,6 +67,7 @@ pub fn rutas() -> Router<Estado> {
         .route("/sesion/recuperacion", post(recuperar))
         .route("/sesion/passkey/inicio", post(entrar_passkey_inicio))
         .route("/sesion/passkey/fin", post(entrar_passkey_fin))
+        .merge(externa::rutas())
         .layer(Extension(Arc::new(Modulo::nuevo())))
 }
 
@@ -77,11 +83,12 @@ struct Desafio {
 pub struct Modulo {
     limites: PorOrigen,
     desafios: Mutex<HashMap<String, Desafio>>,
+    externas: externa::Externas,
 }
 
 impl Modulo {
     fn nuevo() -> Modulo {
-        Modulo { limites: PorOrigen::nuevo(), desafios: Mutex::new(HashMap::new()) }
+        Modulo { limites: PorOrigen::nuevo(), desafios: Mutex::new(HashMap::new()), externas: externa::Externas::default() }
     }
     fn desafios(&self) -> std::sync::MutexGuard<'_, HashMap<String, Desafio>> {
         self.desafios.lock().unwrap_or_else(|e| e.into_inner())
@@ -152,13 +159,13 @@ pub fn validar_usuario(s: &str) -> Result<(String, String), &'static str> {
     let u = contrasena::normalizar(s.trim());
     let n = u.chars().count();
     if !(3..=32).contains(&n) {
-        return Err("El nombre de usuario debe tener entre 3 y 32 caracteres.");
+        return Err("El apodo debe tener entre 3 y 32 caracteres.");
     }
     if !u.chars().all(|c| c.is_alphanumeric() || matches!(c, '.' | '_' | '-')) {
         return Err("Usa letras, números, punto, guion o guion bajo. Sin espacios ni @.");
     }
     if u.chars().filter(|c| c.is_ascii_digit()).count() > 6 {
-        return Err("El nombre no puede parecer un teléfono ni un RUT: usa menos números.");
+        return Err("El apodo no puede parecer un teléfono ni un RUT: usa menos números.");
     }
     let clave = u.to_lowercase();
     let sin_signos: String = clave.chars().filter(|c| c.is_alphanumeric()).collect();
@@ -170,6 +177,10 @@ pub fn validar_usuario(s: &str) -> Result<(String, String), &'static str> {
 
 fn ligar(c: &Connection, cuenta: i64, dispositivo: Option<i64>, t: i64) -> rusqlite::Result<()> {
     if let Some(d) = dispositivo {
+        let antes: Option<i64> = c.query_row("SELECT cuenta_id FROM cuenta_dispositivos WHERE dispositivo_id = ?1", [d], |r| r.get(0)).optional()?;
+        if let Some(antes) = antes.filter(|a| *a != cuenta) {
+            crate::defensa::consolidar(c, antes, d)?;
+        }
         c.execute(
             "INSERT INTO cuenta_dispositivos(dispositivo_id, cuenta_id, vinculado) VALUES (?1, ?2, ?3)
              ON CONFLICT(dispositivo_id) DO UPDATE SET cuenta_id = excluded.cuenta_id, vinculado = excluded.vinculado",
@@ -206,7 +217,7 @@ fn tiene_contrasena(c: &Connection, cuenta: i64) -> rusqlite::Result<bool> {
 fn mfa_si_quito(c: &Connection, cuenta: i64, passkey: Option<i64>, sin_totp: bool) -> Res<()> {
     let passkeys: i64 = c.query_row("SELECT COUNT(*) FROM cuenta_passkeys WHERE cuenta_id = ?1 AND id != ?2", params![cuenta, passkey.unwrap_or(-1)], |r| r.get(0))?;
     let totp: bool = !sin_totp && c.query_row("SELECT EXISTS(SELECT 1 FROM cuenta_totp WHERE cuenta_id = ?1 AND confirmado = 1)", [cuenta], |r| r.get(0))?;
-    if !(passkeys > 0 || (tiene_contrasena(c, cuenta)? && totp)) {
+    if !(passkeys > 0 || (tiene_contrasena(c, cuenta)? && totp) || externa::tiene_google(c, cuenta)? || externa::tiene_correo(c, cuenta)?) {
         return Err(Falla::new(StatusCode::CONFLICT, "ultimo_factor", "Es tu única forma de confirmar que eres tú. Agrega otra antes de quitar esta."));
     }
     if passkeys == 0 && !roles::roles_de(c, cuenta, ahora())?.is_empty() {
@@ -217,7 +228,8 @@ fn mfa_si_quito(c: &Connection, cuenta: i64, passkey: Option<i64>, sin_totp: boo
 
 /// Activa una cuenta pendiente: códigos de recuperación y sesión completa con token nuevo.
 /// También cierra la recuperación de una cuenta que ya estaba activa (ver [recuperar]).
-fn activar(c: &Connection, s: &Sesion, metodo: &str, resistente: bool, guardados: &[recuperacion::Guardado], ctx: &Contexto, t: i64) -> rusqlite::Result<String> {
+fn activar(c: &Connection, s: &Sesion, metodo: &str, resistente: bool, guardados: &[recuperacion::Guardado], ctx: &Contexto, t: i64) -> Res<String> {
+    c.execute("UPDATE cuentas SET borrar_en = NULL WHERE id = ?1", [s.cuenta])?;
     let nueva = c.execute("UPDATE cuentas SET estado = 'activa', activada = ?2 WHERE id = ?1 AND estado = 'pendiente'", params![s.cuenta, t])? == 1;
     sesion::cerrar_otras(c, s.cuenta, Some(s.id))?;
     guardar_codigos(c, s.cuenta, guardados)?;
@@ -238,6 +250,8 @@ async fn estado_servicio() -> Json<Value> {
         "disponible": cfg.llaves.is_some(),
         "motivo": if cfg.llaves.is_some() { Value::Null } else { Value::from("Falta configurar la clave maestra del servidor (SOSPECHOSO_CLAVE_MAESTRA).") },
         "passkeys": passkeys::webauthn().is_some(),
+        "google": cfg.llaves.is_some() && cfg.google.is_some(),
+        "correo": cfg.llaves.is_some() && cfg.correo.is_some(),
         "origen": cfg.origen,
     }))
 }
@@ -252,6 +266,9 @@ async fn registro(State(e): State<Estado>, Extension(m): Extension<Arc<Modulo>>,
     let inicio = Instant::now();
     llaves()?;
     ctx.exigir_origen()?;
+    if !config().registro_clave {
+        return Err(Falla::new(StatusCode::FORBIDDEN, "registro_cerrado", "Las cuentas se crean con Google o con correo."));
+    }
     PorOrigen::permitir(&m.limites.crear, &ctx.origen)?;
     let (usuario, clave_u) = validar_usuario(&b.usuario).map_err(|m| Falla::new(StatusCode::UNPROCESSABLE_ENTITY, "usuario", m))?;
     let clave = b.contrasena.filter(|x| !x.is_empty());
@@ -317,7 +334,7 @@ pub fn resumen(c: &Connection, s: &Sesion, t: i64) -> rusqlite::Result<Value> {
         .query_map([s.cuenta], |r| Ok(json!({ "id": r.get::<_, i64>(0)?, "vinculado": r.get::<_, i64>(1)? })))?
         .collect::<rusqlite::Result<_>>()?;
     let puntos: i64 = c.query_row(
-        "SELECT COALESCE(SUM(d.puntos), 0) FROM dispositivos d JOIN cuenta_dispositivos x ON x.dispositivo_id = d.id WHERE x.cuenta_id = ?1",
+        "SELECT (SELECT puntos FROM cuentas WHERE id = ?1) + COALESCE(SUM(d.puntos), 0) FROM dispositivos d JOIN cuenta_dispositivos x ON x.dispositivo_id = d.id WHERE x.cuenta_id = ?1",
         [s.cuenta],
         |r| r.get(0),
     )?;
@@ -326,6 +343,7 @@ pub fn resumen(c: &Connection, s: &Sesion, t: i64) -> rusqlite::Result<Value> {
     let p = s.plazos();
     Ok(json!({
         "usuario": usuario, "estado": estado, "creada": creada, "con_contrasena": con_clave,
+        "google": externa::tiene_google(c, s.cuenta)?, "correo": externa::tiene_correo(c, s.cuenta)?,
         "passkeys": passkeys, "totp": totp, "codigos_restantes": codigos,
         "dispositivos": dispositivos, "este_dispositivo": s.dispositivo, "puntos": puntos,
         "roles": roles, "permisos": permisos,
@@ -352,31 +370,76 @@ async fn yo(State(e): State<Estado>, SesionAlguna(s): SesionAlguna, h: HeaderMap
 pub(super) fn otros_admins(c: &Connection, cuenta: i64, t: i64) -> rusqlite::Result<i64> {
     c.query_row(
         "SELECT COUNT(DISTINCT r.cuenta_id) FROM roles_asignados r JOIN cuentas k ON k.id = r.cuenta_id
-          WHERE r.rol = 'administrador' AND r.cuenta_id != ?1 AND k.estado = 'activa' AND (r.vence IS NULL OR r.vence > ?2)",
+          WHERE r.rol = 'administrador' AND r.cuenta_id != ?1 AND k.estado = 'activa' AND k.borrar_en IS NULL AND (r.vence IS NULL OR r.vence > ?2)",
         params![cuenta, t],
         |r| r.get(0),
     )
 }
 
-async fn borrar_cuenta(State(e): State<Estado>, ctx: Contexto, StepUp(s): StepUp) -> Res<Response> {
+/// Días para arrepentirse: la cuenta deja de contar al tiro y se borra después.
+pub const ESPERA_BORRADO_SEG: i64 = 7 * 86400;
+/// Entre un pedido de borrado y el siguiente, para que no se use como martillo.
+const ENTRE_BORRADOS_SEG: i64 = 86400;
+/// Cuántas cuentas se borran por minuto, a lo más: una avalancha no tranca la base.
+const BORRADOS_POR_PASADA: i64 = 50;
+
+#[derive(Deserialize)]
+struct Despedida {
+    usuario: String,
+}
+
+/// Pide borrar la cuenta: hay que escribir el nombre de usuario. Quien tiene
+/// passkey o app de códigos, además confirma con ella.
+async fn borrar_cuenta(State(e): State<Estado>, ctx: Contexto, s: Sesion, Json(b): Json<Despedida>) -> Res<Response> {
     let db = e.db.clone();
     let canal = s.canal;
     bloq(move || {
         db.con(|c| {
             transaccion(c, |c| -> Res<()> {
                 let t = ahora();
-                let es_admin = roles::roles_de(c, s.cuenta, t)?.iter().any(|a| a.rol == roles::Rol::Administrador);
-                if es_admin && otros_admins(c, s.cuenta, t)? == 0 {
+                let (clave, desde, con_factor): (String, Option<i64>, bool) = c.query_row(
+                    "SELECT usuario_clave, borrar_desde, EXISTS(SELECT 1 FROM cuenta_totp WHERE cuenta_id = ?1 AND confirmado = 1)
+                       OR EXISTS(SELECT 1 FROM cuenta_passkeys WHERE cuenta_id = ?1) FROM cuentas WHERE id = ?1",
+                    [s.cuenta],
+                    |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+                )?;
+                if !validar_usuario(&b.usuario).is_ok_and(|(_, k)| k == clave) {
+                    return Err(Falla::new(StatusCode::UNPROCESSABLE_ENTITY, "usuario", "Ese no es tu nombre de usuario. Escríbelo tal como aparece."));
+                }
+                if con_factor {
+                    s.exigir_refuerzo(t)?;
+                }
+                let roles = roles::roles_de(c, s.cuenta, t)?;
+                if roles.iter().any(|a| a.rol == roles::Rol::Administrador) && otros_admins(c, s.cuenta, t)? == 0 {
                     return Err(Falla::new(StatusCode::CONFLICT, "ultimo_admin", "Eres la única persona que administra esta instancia. Invita a otra antes de borrar tu cuenta."));
                 }
-                anotar(c, Some(s.cuenta), &s.huella(), "cuenta.borrada", Some(s.cuenta), json!({}), &ctx, t)?;
-                c.execute("DELETE FROM cuentas WHERE id = ?1", [s.cuenta])?;
+                if let Some(falta) = desde.map(|d| d + ENTRE_BORRADOS_SEG - t).filter(|f| *f > 0) {
+                    return Err(Falla::frenado(falta));
+                }
+                c.execute("UPDATE cuentas SET borrar_desde = ?2, borrar_en = ?3 WHERE id = ?1", params![s.cuenta, t, t + ESPERA_BORRADO_SEG])?;
+                anotar(c, Some(s.cuenta), &s.huella(), "cuenta.borrado_pedido", Some(s.cuenta), json!({}), &ctx, t)?;
+                sesion::cerrar_otras(c, s.cuenta, None)?;
                 Ok(())
             })
         })
     })
     .await??;
     Ok(salida(canal))
+}
+
+/// Borra de verdad las cuentas a las que se les cumplió la espera.
+pub(super) fn cumplir_borrados(c: &Connection, t: i64) -> rusqlite::Result<usize> {
+    let ids: Vec<i64> = c
+        .prepare_cached("SELECT id FROM cuentas WHERE borrar_en <= ?1 ORDER BY borrar_en LIMIT ?2")?
+        .query_map(params![t, BORRADOS_POR_PASADA], |r| r.get(0))?
+        .collect::<rusqlite::Result<_>>()?;
+    for id in &ids {
+        transaccion(c, |c| -> rusqlite::Result<()> {
+            externa::reposar(c, *id, t)?;
+            c.execute("DELETE FROM cuentas WHERE id = ?1", [id]).map(|_| ())
+        })?;
+    }
+    Ok(ids.len())
 }
 
 fn salida(canal: Canal) -> Response {
@@ -509,8 +572,8 @@ async fn totp_inicio(State(e): State<Estado>, SesionAlguna(s): SesionAlguna) -> 
     let (db, cuenta) = (e.db.clone(), s.cuenta);
     let usuario = bloq(move || {
         db.con(|c| -> Res<String> {
-            if !tiene_contrasena(c, cuenta)? {
-                return Err(Falla::new(StatusCode::CONFLICT, "sin_contrasena", "Para usar una app de códigos primero necesitas una contraseña. Sin contraseña, entra con tu passkey."));
+            if !(tiene_contrasena(c, cuenta)? || externa::tiene_google(c, cuenta)? || externa::tiene_correo(c, cuenta)?) {
+                return Err(Falla::new(StatusCode::CONFLICT, "sin_contrasena", "La app de códigos es un segundo paso y tu cuenta entra solo con passkey."));
             }
             c.execute("DELETE FROM cuenta_totp WHERE cuenta_id = ?1 AND confirmado = 0", [cuenta])?;
             c.execute("INSERT INTO cuenta_totp(cuenta_id, cifrado, clave_id, creado) VALUES (?1, ?2, ?3, ?4)", params![cuenta, blob, kid, t])?;
@@ -566,15 +629,15 @@ async fn totp_fin(State(e): State<Estado>, ctx: Contexto, SesionAlguna(s): Sesio
     if !pendiente {
         s.exigir_refuerzo(t)?;
     }
-    let codigos = if pendiente { Some(con_turno(move || codigos_nuevos(l)).await?) } else { None };
+    let (db, cuenta) = (e.db.clone(), s.cuenta);
+    let sin_codigos: bool = bloq(move || db.con(|c| c.query_row("SELECT NOT EXISTS(SELECT 1 FROM cuenta_recuperacion WHERE cuenta_id = ?1 AND usado IS NULL)", [cuenta], |r| r.get(0)))).await??;
+    // Quien entra con Google o correo recién ahora necesita códigos: si pierde la app, son su salida.
+    let codigos = if pendiente || sin_codigos { Some(con_turno(move || codigos_nuevos(l)).await?) } else { None };
     let vista = codigos_vista(&codigos);
     let (db, canal) = (e.db.clone(), s.canal);
     let token = bloq(move || {
         db.con(|c| {
             let k = limites::clave("enrolar", &format!("c:{}", s.cuenta), None);
-            if !tiene_contrasena(c, s.cuenta)? {
-                return Err(Falla::new(StatusCode::CONFLICT, "sin_contrasena", "Una app de códigos solo sirve junto a una contraseña."));
-            }
             let espera = limites::reservar(c, &k, t, false)?;
             if espera > 0 {
                 return Err(Falla::frenado(espera));
@@ -590,7 +653,10 @@ async fn totp_fin(State(e): State<Estado>, ctx: Contexto, SesionAlguna(s): Sesio
                 c.execute("DELETE FROM cuenta_totp WHERE cuenta_id = ?1 AND confirmado = 1", [s.cuenta])?;
                 c.execute("UPDATE cuenta_totp SET confirmado = 1, ultimo_paso = ?2 WHERE id = ?1", params![id, paso])?;
                 if let Some((_, g)) = &codigos {
-                    return Ok(Some(activar(c, &s, "contrasena+totp", false, g, &ctx, t)?));
+                    if pendiente {
+                        return Ok(Some(activar(c, &s, "contrasena+totp", false, g, &ctx, t)?));
+                    }
+                    guardar_codigos(c, s.cuenta, g)?;
                 }
                 sesion::cerrar_otras(c, s.cuenta, Some(s.id))?;
                 anotar(c, Some(s.cuenta), &s.huella(), "factor.totp.agregado", Some(s.cuenta), json!({}), &ctx, t)?;
@@ -754,12 +820,15 @@ async fn accesos(State(e): State<Estado>, s: Sesion) -> Res<Json<Value>> {
 async fn desligar(State(e): State<Estado>, ctx: Contexto, s: Sesion, Path(id): Path<i64>) -> Res<StatusCode> {
     let db = e.db.clone();
     bloq(move || {
-        db.con(|c| -> Res<()> {
-            if c.execute("DELETE FROM cuenta_dispositivos WHERE dispositivo_id = ?1 AND cuenta_id = ?2", params![id, s.cuenta])? == 0 {
-                return Err(Falla::new(StatusCode::NOT_FOUND, "no_existe", "Ese teléfono no está ligado a tu cuenta."));
-            }
-            anotar(c, Some(s.cuenta), &s.huella(), "cuenta.telefono_desligado", Some(s.cuenta), json!({ "dispositivo": id }), &ctx, ahora())?;
-            Ok(())
+        db.con(|c| {
+            transaccion(c, |c| -> Res<()> {
+                if c.execute("DELETE FROM cuenta_dispositivos WHERE dispositivo_id = ?1 AND cuenta_id = ?2", params![id, s.cuenta])? == 0 {
+                    return Err(Falla::new(StatusCode::NOT_FOUND, "no_existe", "Ese teléfono no está ligado a tu cuenta."));
+                }
+                crate::defensa::consolidar(c, s.cuenta, id)?;
+                anotar(c, Some(s.cuenta), &s.huella(), "cuenta.telefono_desligado", Some(s.cuenta), json!({ "dispositivo": id }), &ctx, ahora())?;
+                Ok(())
+            })
         })
     })
     .await??;

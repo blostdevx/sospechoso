@@ -677,6 +677,7 @@ pub fn tras_reportar(db: &Db, dispositivo: i64, fila: Fila, nuevo: bool, t: i64)
         )?;
         if n > 0 {
             c.execute("UPDATE incidentes SET peso = peso + ?2, retenido = 0 WHERE id = ?1", params![id, PESO_OFICIAL])?;
+            crate::db::recontar(c, id)?;
         }
         Ok(n > 0)
     })?;
@@ -850,7 +851,7 @@ fn columna_de_otro(tabla: &str, columna: &str) -> bool {
 
 /// Todo lo que el servidor guarda de un dispositivo, en JSON.
 pub fn exportar_con(c: &Connection, d: i64, t: i64) -> rusqlite::Result<Value> {
-    let dispositivo = c.query_row("SELECT creado, puntos, historial, ultimo_uso, token_hash FROM dispositivos WHERE id = ?1", [d], |r| {
+    let dispositivo = c.query_row("SELECT creado, puntos, historial, ultimo_uso, token_hash, avisos FROM dispositivos WHERE id = ?1", [d], |r| {
         let historial: String = r.get(2)?;
         Ok(json!({
             "creado": r.get::<_, i64>(0)?,
@@ -858,6 +859,7 @@ pub fn exportar_con(c: &Connection, d: i64, t: i64) -> rusqlite::Result<Value> {
             "historial": serde_json::from_str::<Value>(&historial).unwrap_or(Value::Null),
             "ultimo_uso_dia": r.get::<_, i64>(3)?,
             "huella_del_codigo": r.get::<_, String>(4)?,
+            "aviso_sin_cuenta_usado": r.get::<_, i64>(5)? > 0,
         }))
     })?;
     let avisos = lista(

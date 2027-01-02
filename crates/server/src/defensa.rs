@@ -1,8 +1,13 @@
 //! Defensas contra bots y brigadas: lo que frena una cuenta falsa que el límite
 //! por dispositivo no ve, porque crear otro dispositivo es gratis.
 //!
-//! - Un dispositivo con menos de `ESTRENO_SEG` participa, pero entre todos los
-//!   recién llegados suman como **uno** al confirmar, desmentir o denunciar.
+//! - Sin cuenta se publica **un** aviso, una sola vez (api.rs). Para el siguiente
+//!   hace falta una cuenta.
+//! - Sin cuenta, o con una cuenta de menos de `ESTRENO_SEG`, se participa, pero
+//!   entre todos suman como **uno** al avisar, confirmar, desmentir o denunciar.
+//! - Cada cuenta con historia suma por separado, según su nivel (juego.rs).
+//! - Si el servidor no tiene cuentas (falta la clave maestra) no se le puede pedir
+//!   una a nadie: ahí decide la antigüedad del dispositivo.
 //! - Desde una misma red cuentan a lo más `POR_RED` dispositivos por aviso.
 //! - Quien vota sin estar cerca, o sin decir dónde está, pesa como recién llegado.
 //! - El aviso de un recién llegado se publica siempre. Si hay ráfaga (en la zona,
@@ -31,7 +36,7 @@ use std::net::IpAddr;
 use std::sync::atomic::{AtomicI64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
 
-/// Antes de este plazo, un dispositivo es recién llegado.
+/// Antes de este plazo, una cuenta es recién llegada.
 pub const ESTRENO_SEG: i64 = 24 * 3600;
 /// Dispositivos de una misma red que cuentan por separado en un aviso. No es uno
 /// porque una familia, o los celulares de una compañía, comparten dirección.
@@ -70,10 +75,31 @@ pub fn esquema(c: &Connection) -> rusqlite::Result<()> {
         ("denuncias", "red", "TEXT"),
         ("feria_reportes", "vale", "INTEGER NOT NULL DEFAULT 1"),
         ("incidentes", "retenido", "INTEGER NOT NULL DEFAULT 0"),
+        ("incidentes", "favor", "REAL NOT NULL DEFAULT 0"),
+        ("incidentes", "contra", "REAL NOT NULL DEFAULT 0"),
+        ("votos", "peso", "REAL NOT NULL DEFAULT 1"),
+        ("dispositivos", "avisos", "INTEGER NOT NULL DEFAULT 0"),
+        // Con qué cuenta participó: desligar el teléfono no da otro voto.
+        ("reportes", "cuenta_id", "INTEGER REFERENCES cuentas(id) ON DELETE SET NULL"),
+        ("votos", "cuenta_id", "INTEGER REFERENCES cuentas(id) ON DELETE SET NULL"),
+        ("denuncias", "cuenta_id", "INTEGER REFERENCES cuentas(id) ON DELETE SET NULL"),
+        // Lo que dejaron en la cuenta los teléfonos que ya no están ligados.
+        ("cuentas", "puntos", "INTEGER NOT NULL DEFAULT 0"),
+        ("cuentas", "historial", "TEXT NOT NULL DEFAULT '{}'"),
+        ("incidentes", "firmes_favor", "INTEGER NOT NULL DEFAULT 0"),
+        ("incidentes", "firmes_contra", "INTEGER NOT NULL DEFAULT 0"),
     ] {
         let hay: i64 = c.query_row("SELECT COUNT(*) FROM pragma_table_info(?1) WHERE name = ?2", [tabla, columna], |r| r.get(0))?;
         if hay == 0 {
             c.execute_batch(&format!("ALTER TABLE {tabla} ADD COLUMN {columna} {tipo}"))?;
+            // Una base anterior ya tiene votos contados: parten pesando uno cada uno.
+            match columna {
+                "favor" => c.execute_batch("UPDATE incidentes SET favor = confirmaciones")?,
+                "contra" => c.execute_batch("UPDATE incidentes SET contra = desmentidos")?,
+                "firmes_favor" => c.execute_batch("UPDATE incidentes SET firmes_favor = reporteros + confirmaciones")?,
+                "firmes_contra" => c.execute_batch("UPDATE incidentes SET firmes_contra = desmentidos")?,
+                _ => {}
+            }
         }
     }
     Ok(())
@@ -100,15 +126,85 @@ impl Red {
     }
 }
 
-/// Sin antigüedad o con muchos errores: participa, pero no decide.
+/// ¿Este servidor tiene cuentas? Sin clave maestra están apagadas.
+pub fn con_cuentas() -> bool {
+    cuentas_para(false)
+}
+
+/// ¿Se puede crear una cuenta desde aquí? La app de Android no entra con Google.
+/// Si no se puede, el tope de un aviso dejaría al vecino sin salida.
+pub fn cuentas_para(app: bool) -> bool {
+    let c = crate::identidad::config::config();
+    c.llaves.is_some() && ((c.google.is_some() && !app) || c.correo.is_some() || c.registro_clave)
+}
+
+/// Lo que se sabe de quien participa. Con cuenta, junta todos sus teléfonos.
+pub struct Quien {
+    pub cuenta: Option<i64>,
+    /// Desde cuándo tiene historia: la cuenta activa o, sin ella, el dispositivo.
+    pub desde: i64,
+    pub puntos: i64,
+    pub historial: Historial,
+}
+
+pub fn quien(c: &Connection, dispositivo: i64) -> rusqlite::Result<Quien> {
+    let (creado, puntos, historial): (i64, i64, String) = c
+        .prepare_cached("SELECT creado, puntos, historial FROM dispositivos WHERE id = ?1")?
+        .query_row([dispositivo], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?;
+    let mut q = Quien { cuenta: None, desde: creado, puntos, historial: serde_json::from_str(&historial).unwrap_or_default() };
+    let Some(cuenta) = crate::identidad::cuenta_de_dispositivo(c, dispositivo)? else { return Ok(q) };
+    q.cuenta = Some(cuenta);
+    let (desde, puntos, historial): (i64, i64, String) = c
+        .prepare_cached("SELECT COALESCE(activada, creada), puntos, historial FROM cuentas WHERE id = ?1")?
+        .query_row([cuenta], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?;
+    q.desde = desde;
+    q.puntos += puntos;
+    q.historial.sumar(&serde_json::from_str(&historial).unwrap_or_default());
+    let mut st = c.prepare_cached(
+        "SELECT d.puntos, d.historial FROM cuenta_dispositivos v JOIN dispositivos d ON d.id = v.dispositivo_id
+         WHERE v.cuenta_id = ?1 AND d.id <> ?2",
+    )?;
+    for otro in st.query_map([cuenta, dispositivo], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?)))? {
+        let (puntos, historial) = otro?;
+        q.puntos += puntos;
+        q.historial.sumar(&serde_json::from_str(&historial).unwrap_or_default());
+    }
+    Ok(q)
+}
+
+/// Deja en la cuenta los puntos y el historial de un teléfono que se va de ella:
+/// ni se pierde lo ganado ni se borran los errores.
+pub fn consolidar(c: &Connection, cuenta: i64, dispositivo: i64) -> rusqlite::Result<()> {
+    let leer = |tabla: &str, id: i64| -> rusqlite::Result<(i64, Historial)> {
+        c.query_row(&format!("SELECT puntos, historial FROM {tabla} WHERE id = ?1"), [id], |r| {
+            Ok((r.get(0)?, serde_json::from_str(&r.get::<_, String>(1)?).unwrap_or_default()))
+        })
+    };
+    let (puntos, mut h) = leer("cuentas", cuenta)?;
+    let (mas, otro) = leer("dispositivos", dispositivo)?;
+    h.sumar(&otro);
+    c.execute(
+        "UPDATE cuentas SET puntos = ?2, historial = ?3 WHERE id = ?1",
+        params![cuenta, puntos + mas, serde_json::to_string(&h).unwrap_or_else(|_| "{}".into())],
+    )?;
+    c.execute("UPDATE dispositivos SET puntos = 0, historial = '{}' WHERE id = ?1", [dispositivo])?;
+    Ok(())
+}
+
+/// Sin cuenta, sin antigüedad o con muchos errores: participa, pero no decide.
 pub fn recien_llegado(c: &Connection, dispositivo: i64, t: i64) -> rusqlite::Result<bool> {
-    let fila: Option<(i64, String)> = c
-        .prepare_cached("SELECT creado, historial FROM dispositivos WHERE id = ?1")?
-        .query_row([dispositivo], |r| Ok((r.get(0)?, r.get(1)?)))
-        .optional()?;
-    let Some((creado, historial)) = fila else { return Ok(true) };
-    let h: Historial = serde_json::from_str(&historial).unwrap_or_default();
-    Ok(t - creado < ESTRENO_SEG || h.reputacion() < REPUTACION_MINIMA)
+    let Some(q) = quien(c, dispositivo).optional()? else { return Ok(true) };
+    Ok((con_cuentas() && q.cuenta.is_none()) || t - q.desde < ESTRENO_SEG || q.historial.reputacion() < REPUTACION_MINIMA)
+}
+
+/// Cuánto suma quien avisa o vota: por su nivel si ya tiene peso propio; si no, a lo más uno.
+pub fn peso(c: &Connection, dispositivo: i64, t: i64) -> rusqlite::Result<f64> {
+    let q = quien(c, dispositivo)?;
+    if recien_llegado(c, dispositivo, t)? {
+        return Ok(q.historial.reputacion().min(1.0));
+    }
+    let puntos = if q.cuenta.is_some() { q.puntos } else { 0 };
+    Ok(sospechoso_core::juego::peso(puntos, &q.historial))
 }
 
 /// ¿Cuenta por sí solo en este aviso? Mira antigüedad, historial, cuántos de su
@@ -117,9 +213,9 @@ pub fn vale(c: &Connection, dispositivo: i64, incidente: i64, red: Option<&str>,
     if recien_llegado(c, dispositivo, t)? {
         return Ok(false);
     }
-    const OTROS: &str = "SELECT dispositivo_id, red, vale FROM reportes WHERE incidente_id = ?1
-        UNION SELECT dispositivo_id, red, vale FROM votos WHERE incidente_id = ?1
-        UNION SELECT dispositivo_id, red, vale FROM denuncias WHERE incidente_id = ?1";
+    const OTROS: &str = "SELECT dispositivo_id, red, vale, cuenta_id FROM reportes WHERE incidente_id = ?1
+        UNION SELECT dispositivo_id, red, vale, cuenta_id FROM votos WHERE incidente_id = ?1
+        UNION SELECT dispositivo_id, red, vale, cuenta_id FROM denuncias WHERE incidente_id = ?1";
     if let Some(red) = red {
         let n: i64 = c
             .prepare_cached(&format!("SELECT COUNT(DISTINCT dispositivo_id) FROM ({OTROS}) WHERE red = ?2 AND vale = 1 AND dispositivo_id <> ?3"))?
@@ -130,8 +226,9 @@ pub fn vale(c: &Connection, dispositivo: i64, incidente: i64, red: Option<&str>,
     }
     let misma_cuenta: i64 = c
         .prepare_cached(&format!(
-            "SELECT COUNT(*) FROM ({OTROS}) o JOIN cuenta_dispositivos a ON a.dispositivo_id = o.dispositivo_id
-             JOIN cuenta_dispositivos b ON b.cuenta_id = a.cuenta_id AND b.dispositivo_id = ?2 WHERE o.dispositivo_id <> ?2"
+            // La cuenta con que participó o la que tiene ahora: desligar no da otro voto.
+            "SELECT COUNT(*) FROM ({OTROS}) o LEFT JOIN cuenta_dispositivos a ON a.dispositivo_id = o.dispositivo_id
+             JOIN cuenta_dispositivos b ON b.dispositivo_id = ?2 AND b.cuenta_id IN (o.cuenta_id, a.cuenta_id) WHERE o.dispositivo_id <> ?2"
         ))?
         .query_row(params![incidente, dispositivo], |r| r.get(0))?;
     Ok(misma_cuenta == 0)
@@ -158,6 +255,8 @@ struct Memoria {
     zona: Limitador<(i64, i64)>,
     zona_nuevos: Limitador<(i64, i64)>,
     red_nuevos: Limitador<IpAddr>,
+    red_sin_cuenta: Limitador<IpAddr>,
+    red_urgente: Limitador<IpAddr>,
     todos_nuevos: Limitador<()>,
     altas_red: Limitador<IpAddr>,
     altas_todas: Limitador<()>,
@@ -210,6 +309,15 @@ fn ceros(reto: &str, solucion: &str) -> u32 {
     n
 }
 
+/// Lo que puede hacer un aviso sin cuenta según cuántos van desde su red.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum Cupo {
+    Libre,
+    /// Se publica, pero espera a otro vecino antes de sonar.
+    Callado,
+    Lleno,
+}
+
 /// Qué se sabe de un aviso antes de publicarlo.
 pub struct Contexto<'a> {
     pub nuevo_vecino: bool,
@@ -237,6 +345,8 @@ impl Defensa {
                 zona: Limitador::new(cubeta(10.0, 360.0)),
                 zona_nuevos: Limitador::new(cubeta(2.0, 1800.0)),
                 red_nuevos: Limitador::new(cubeta(3.0, 1200.0)),
+                red_sin_cuenta: Limitador::new(cubeta(10.0, 600.0)),
+                red_urgente: Limitador::new(cubeta(20.0, 180.0)),
                 todos_nuevos: Limitador::new(cubeta(40.0, 60.0)),
                 altas_red: Limitador::new(cubeta(60.0, 30.0)),
                 altas_todas: Limitador::new(cubeta(300.0, 2.0)),
@@ -288,6 +398,22 @@ impl Defensa {
         }
         drop(m);
         retener || (x.nuevo_vecino && self.manual_hasta() > 0)
+    }
+
+    /// Avisos sin cuenta desde una misma red: diez seguidos y después uno cada 10
+    /// minutos. Borrar la app para estrenar otro teléfono no salta este freno. Las
+    /// redes móviles juntan a mucha gente en una dirección: pasado el freno, lo
+    /// urgente igual se publica (con un tope más alto), pero sin sonar.
+    pub fn sin_cuenta(&self, ip: Option<IpAddr>, urgente: bool) -> Cupo {
+        let Some(ip) = publica(ip) else { return Cupo::Libre };
+        let (mut m, t) = (self.memoria(), ahora_f());
+        if m.red_sin_cuenta.permitir(ip, t) {
+            Cupo::Libre
+        } else if urgente && m.red_urgente.permitir(ip, t) {
+            Cupo::Callado
+        } else {
+            Cupo::Lleno
+        }
     }
 
     fn repetido(&self, texto: &str, t: i64) -> bool {
@@ -404,6 +530,8 @@ impl Defensa {
         m.zona.limpiar(tf, 7200.0);
         m.zona_nuevos.limpiar(tf, 7200.0);
         m.red_nuevos.limpiar(tf, 7200.0);
+        m.red_sin_cuenta.limpiar(tf, 7200.0);
+        m.red_urgente.limpiar(tf, 7200.0);
         m.altas_red.limpiar(tf, 3600.0);
         m.api.limpiar(tf, 60.0);
         m.ia_red.limpiar(tf, 3600.0);

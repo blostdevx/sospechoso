@@ -2,6 +2,7 @@
 //! y su esquema, y vive en su propio archivo para que se puedan desarrollar
 //! en paralelo sin pisarse.
 
+pub mod direcciones;
 pub mod mapa;
 pub mod operador;
 pub mod push;
@@ -18,6 +19,7 @@ use rusqlite::Connection;
 pub fn rutas() -> Router<Estado> {
     Router::new()
         .merge(mapa::rutas())
+        .merge(direcciones::rutas())
         .merge(viajes::rutas())
         .merge(comunidad::rutas())
         .merge(grupos::rutas())

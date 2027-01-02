@@ -6,7 +6,7 @@ App de seguridad vecinal, abierta y gratuita, hecha en Chile.
 
 **Sospechamos de situaciones, no de personas.**
 
-> **Estado:** en desarrollo. Funciona en el navegador; la APK para Android está en camino.
+> **Estado:** en desarrollo. Funciona en el navegador, en [sospechoso.vigoris.tech](https://sospechoso.vigoris.tech), y como app para Android: [descarga la APK](https://github.com/blostdevx/sospechoso/releases/latest).
 
 ## Qué hace
 
@@ -21,8 +21,8 @@ App de seguridad vecinal, abierta y gratuita, hecha en Chile.
 
 ## Privacidad
 
-- Sin nombre, correo, teléfono ni RUT: cada teléfono tiene un token anónimo, que el servidor guarda solo como hash.
-- La cuenta es opcional (sirve para recuperar el acceso y para quienes moderan). Usa passkeys o contraseña con segundo factor, y tampoco pide datos personales.
+- No guardamos nombre, correo, número ni RUT: cada teléfono tiene un token anónimo, que el servidor guarda solo como hash.
+- Sin cuenta se publica un solo aviso. Con cuenta sigues avisando y tu voto pesa según tu nivel. Se crea con Google o con un código al correo, y de los dos queda solo una huella. Se le puede sumar una passkey o una app de códigos.
 - La app redondea tu ubicación a unos 100 m antes de enviarla, y el servidor la vuelve a difuminar. La ubicación exacta solo sale por SMS a tus contactos cuando aprietas SOS.
 - Los vínculos entre avisos, votos y dispositivos se borran 30 días después de cerrado cada incidente.
 - «Borrar mis datos» elimina todo lo tuyo del servidor.
@@ -32,8 +32,8 @@ App de seguridad vecinal, abierta y gratuita, hecha en Chile.
 
 ## Contra bots y abusos
 
-- Un teléfono nuevo puede avisar al tiro, pero su voto pesa poco durante un día. Todos los nuevos juntos valen por un vecino.
-- Desde una misma conexión cuentan hasta dos teléfonos por aviso. Votar desde lejos pesa como nuevo.
+- Un teléfono sin cuenta puede avisar una vez. Todos los votos sin cuenta juntos, aunque sean miles, valen por un vecino. Con cuenta el voto pesa por nivel, y nadie confirma ni descarta por su cuenta.
+- Desde una misma conexión cuentan hasta dos teléfonos por aviso. Votar desde lejos pesa como sin cuenta.
 - Las ráfagas se publican, pero no hacen sonar los teléfonos hasta que un vecino con historia las confirme.
 - Crear teléfonos en masa exige una prueba de cálculo. No usamos CAPTCHA ni servicios de terceros.
 - Hay topes por conexión para pedidos, alertas en vivo e IA, y un modo «Defensa» en el panel de moderación.
@@ -64,6 +64,8 @@ La IA es opcional y corre solo en el servidor. Si la IA falla, demora o llega a 
 
 ### El mapa
 
+Las fotos pasan por un detector de caras que corre en el teléfono: pico.js (MIT, incluido en `web/vendor/pico`). Se le escapan caras de perfil o muy chicas, así que la persona siempre revisa.
+
 El mapa usa MapLibre GL JS (BSD-3, incluido en `web/vendor/maplibre`) con un estilo propio y teselas con el esquema de OpenMapTiles. La app lee la configuración en `GET /api/v1/mapa/config`. Sin WebGL o sin teselas, la app lo dice y la lista sigue mostrando todos los avisos.
 
 Para autohospedar las teselas, sirve un TileJSON o una plantilla `{z}/{x}/{y}.pbf` en el mismo dominio detrás del mismo proxy que la app. Así no hay que tocar nada más. Si las sirves desde otro dominio, agrégalo a `img-src` y `connect-src` de la CSP en `crates/server/src/lib.rs` y en `app/src-tauri/tauri.conf.json`, porque la CSP es fija.
@@ -81,6 +83,10 @@ cargo clippy --workspace --all-targets
 - **Conductas, no personas.** Se reporta lo que alguien hace, nunca cómo se ve, de dónde es ni su color de piel.
 - **Privada por diseño.** Solo la información necesaria.
 - **En una emergencia, primero el 133, 131 o 132.** La app ayuda al barrio; no reemplaza a Carabineros, SAMU ni Bomberos. Nunca salgas a enfrentar a nadie.
+
+## Apoya el proyecto
+
+SOSpechoso es gratis y no tiene publicidad. Si quieres ayudar a pagar el servidor y las mejoras, puedes [aportar lo que quieras por Mercado Pago](https://link.mercadopago.cl/vigoristech). Aportar no da puntos, nivel ni trato especial.
 
 ## Licencia
 

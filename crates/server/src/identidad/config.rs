@@ -10,6 +10,14 @@
 //! - SOSPECHOSO_PROXY_CONFIABLE=1: tomar la IP de X-Forwarded-For (último salto).
 //!   Solo si todo el tráfico pasa por ese proxy: si no, cualquiera inventa su IP.
 //! - SOSPECHOSO_PROXY_CABECERA="x-real-ip": otra cabecera, según el proxy.
+//! - SOSPECHOSO_GOOGLE_ID y _SECRETO: cliente OAuth. Vuelta autorizada:
+//!   <origen>/api/v1/cuenta/google/vuelta.
+//! - SOSPECHOSO_CORREO_CLAVE y _DE: clave de Resend y remitente, por ejemplo
+//!   "SOSpechoso <hola@sospechoso.cl>". Con las dos se entra con un código al correo.
+//!   SOSPECHOSO_CORREO_TOPE=90: cuántos se mandan al día como máximo.
+//!   SOSPECHOSO_CORREO_RESPONDER: casilla que lee una persona, por si alguien responde.
+//! - SOSPECHOSO_REGISTRO_CLAVE=1: permite crear cuentas con apodo y contraseña, sin
+//!   Google ni correo. Apagado, porque abarata las cuentas falsas.
 //!
 //! Sin clave maestra el servidor funciona igual, pero se niega a crear o abrir
 //! cuentas y lo explica (GET /cuenta/estado).
@@ -95,7 +103,24 @@ impl Llaves {
     }
 }
 
+pub struct Google {
+    pub id: String,
+    pub secreto: Zeroizing<String>,
+    pub canje: String,
+}
+
+pub struct Correo {
+    pub clave: Zeroizing<String>,
+    pub de: String,
+    pub responder: Option<String>,
+    pub api: String,
+    pub tope_diario: u32,
+}
+
 pub struct Config {
+    pub google: Option<Google>,
+    pub correo: Option<Correo>,
+    pub registro_clave: bool,
     pub llaves: Option<Llaves>,
     pub motivo_sin_llaves: String,
     pub pepper: Option<(String, Zeroizing<Vec<u8>>)>,
@@ -130,7 +155,30 @@ impl Config {
         let puerto = env("SOSPECHOSO_DIRECCION").and_then(|d| d.rsplit(':').next().map(str::to_string)).unwrap_or_else(|| "8080".into());
         let origen = env("SOSPECHOSO_ORIGEN").unwrap_or_else(|| format!("http://localhost:{puerto}")).trim_end_matches('/').to_string();
         let rp_id = origen.split("://").nth(1).unwrap_or("localhost").split(['/', ':']).next().unwrap_or("localhost").to_string();
-        Config { llaves, motivo_sin_llaves: motivo, pepper, origen, rp_id, proxy_confiable: env("SOSPECHOSO_PROXY_CONFIABLE").is_some_and(|v| v != "0"), proxy_cabecera: env("SOSPECHOSO_PROXY_CABECERA").unwrap_or_else(|| "x-forwarded-for".into()).to_lowercase() }
+        // Solo las pruebas cambian con quién se habla.
+        let de_prueba = |k: &str| if cfg!(debug_assertions) { env(k) } else { None };
+        let correo = match (env("SOSPECHOSO_CORREO_CLAVE"), env("SOSPECHOSO_CORREO_DE")) {
+            (Some(clave), Some(de)) => Some(Correo {
+                clave: clave.into(),
+                de,
+                responder: env("SOSPECHOSO_CORREO_RESPONDER"),
+                api: de_prueba("SOSPECHOSO_CORREO_API_PRUEBA").unwrap_or_else(|| "https://api.resend.com/emails".into()),
+                tope_diario: env("SOSPECHOSO_CORREO_TOPE").and_then(|v| v.parse().ok()).unwrap_or(90),
+            }),
+            (None, None) => None,
+            _ => {
+                tracing::error!("correo a medias: hacen falta SOSPECHOSO_CORREO_CLAVE y SOSPECHOSO_CORREO_DE.");
+                None
+            }
+        };
+        let google = env("SOSPECHOSO_GOOGLE_ID").zip(env("SOSPECHOSO_GOOGLE_SECRETO")).map(|(id, s)| {
+            Google { id, secreto: s.into(), canje: de_prueba("SOSPECHOSO_GOOGLE_CANJE_PRUEBA").unwrap_or_else(|| "https://oauth2.googleapis.com/token".into()) }
+        });
+        let registro_clave = env("SOSPECHOSO_REGISTRO_CLAVE").is_some_and(|v| v != "0");
+        if llaves.is_some() && google.is_none() && correo.is_none() && !registro_clave {
+            tracing::warn!("nadie puede crear cuenta: configura Google, el correo o SOSPECHOSO_REGISTRO_CLAVE=1.");
+        }
+        Config { google, correo, registro_clave, llaves, motivo_sin_llaves: motivo, pepper, origen, rp_id, proxy_confiable: env("SOSPECHOSO_PROXY_CONFIABLE").is_some_and(|v| v != "0"), proxy_cabecera: env("SOSPECHOSO_PROXY_CABECERA").unwrap_or_else(|| "x-forwarded-for".into()).to_lowercase() }
     }
 }
 

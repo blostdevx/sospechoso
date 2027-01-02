@@ -205,7 +205,7 @@ async fn borra_metadatos_y_achica() {
     image::load_from_memory(&original).expect("la foto con EXIF de prueba es válida");
     let (s, v) = subir(&app, Some(&t), id, original, None).await;
     assert_eq!(s, StatusCode::CREATED, "{v}");
-    assert_eq!((v["ancho"].as_u64(), v["alto"].as_u64()), (Some(1600), Some(800)));
+    assert_eq!((v["ancho"].as_u64(), v["alto"].as_u64()), (Some(1280), Some(640)));
     let clave = v["id"].as_str().unwrap();
     let en_disco = std::fs::read(fotos::archivo(carpeta(), clave)).unwrap();
     let (_, servida, _) = pedir(&app, Request::get(format!("/api/v1/fotos/{clave}")).body(Body::empty()).unwrap()).await;

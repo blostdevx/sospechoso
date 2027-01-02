@@ -14,6 +14,12 @@ val tauriProperties = Properties().apply {
     }
 }
 
+// Firma de la APK: el keystore y sus claves viven fuera del repo (ver app/README.md).
+val firma = Properties().apply {
+    val f = rootProject.file("keystore.properties")
+    if (f.exists()) f.inputStream().use { load(it) }
+}
+
 android {
     compileSdk = 37
     namespace = "cl.sospechoso.app"
@@ -24,6 +30,14 @@ android {
         targetSdk = 37
         versionCode = tauriProperties.getProperty("tauri.android.versionCode", "1").toInt()
         versionName = tauriProperties.getProperty("tauri.android.versionName", "1.0")
+    }
+    signingConfigs {
+        if (firma.containsKey("storeFile")) create("release") {
+            storeFile = file(firma.getProperty("storeFile"))
+            storePassword = firma.getProperty("password")
+            keyAlias = firma.getProperty("keyAlias")
+            keyPassword = firma.getProperty("password")
+        }
     }
     buildTypes {
         getByName("debug") {
@@ -39,6 +53,7 @@ android {
             }
         }
         getByName("release") {
+            signingConfig = signingConfigs.findByName("release")
             optimization {
                enable = true
             }

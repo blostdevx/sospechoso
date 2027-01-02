@@ -7,7 +7,7 @@
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const ic = (id) => `<svg class="ic" aria-hidden="true"><use href="#${id}"/></svg>`;
-  const sinMovimiento = () => (document.documentElement.dataset.mov || (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'reducido' : 'pleno')) === 'reducido';
+  const sinMovimiento = () => (document.documentElement.dataset.mov || (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'suave' : 'pleno')) !== 'pleno';
   const guardado = {
     leer(k, d) { try { const v = localStorage.getItem('sosp.' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
     escribir(k, v) { try { localStorage.setItem('sosp.' + k, JSON.stringify(v)); } catch { /* sin espacio */ } },
@@ -51,7 +51,8 @@
     dato_personal: 'Dato personal', sin_conducta: 'Falta la conducta', largo: 'Largo del texto', rumor: 'Suena a cadena o rumor',
     manipulacion: 'Intenta saltarse las reglas',
   };
-  const NIVELES = [['Vecino nuevo', 0], ['Vecino conocido', 30], ['Vecino confiable', 100], ['Vecino pulento', 250], ['Leyenda del barrio', 600]];
+  // Nombre, puntos para llegar y cuánto pesa su palabra (lo decide sospechoso-core; aquí solo se explica).
+  const NIVELES = [['Vecino nuevo', 0, '1'], ['Vecino conocido', 30, '1,2'], ['Vecino confiable', 100, '1,5'], ['Vecino pulento', 250, '1,8'], ['Leyenda del barrio', 600, '2']];
   const LOGROS = [
     ['Ojo de lince', '5 confirmaciones acertadas', 'i-ojo'],
     ['Mente fría', '3 falsas alarmas desmentidas a tiempo', 'i-escudo'],
@@ -62,7 +63,9 @@
   const EJEMPLO = { lat: -33.4378, lon: -70.6505, fuente: 'ejemplo' };
   const RADIOS = [500, 1500, 3000];
   // Si cambian las reglas o la política en algo importante, sube esta versión: la app vuelve a pedir aceptarlas.
-  const VERSION_TERMINOS = '2026-12-20';
+  const VERSION_TERMINOS = '2026-12-21';
+  // Donaciones: con un enlace aquí aparece «Apoya el proyecto» en Yo. Vacío, no aparece.
+  const APOYO_URL = 'https://link.mercadopago.cl/vigoristech';
   const MOTIVOS_DENUNCIA = [
     ['apunta_a_persona', 'Apunta a una persona', 'La describe, la acusa o deja reconocerla.'],
     ['discriminacion', 'Discrimina', 'Por origen, nacionalidad, color de piel o apariencia.'],
@@ -72,7 +75,7 @@
   ];
 
   // ---------- estado ----------
-  const nuevoBorrador = () => ({ paso: 1, categoria: null, texto: '', unirA: null, propuesta: null, veredicto: null, ejemplo: false });
+  const nuevoBorrador = () => ({ paso: 1, categoria: null, texto: '', unirA: null, propuesta: null, veredicto: null, gruesa: false });
   const estado = {
     vista: 'mapa',
     filtro: null,
@@ -104,7 +107,7 @@
     const d = Math.floor(seg / 86400);
     return `hace ${d} ${d === 1 ? 'día' : 'días'}`;
   }
-  const hora = (t) => new Date(t * 1000).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' });
+  const hora = (t) => new Date(t * 1000).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
   // Al servidor solo llegan coordenadas redondeadas (~100 m): la exacta no sale del teléfono.
   const redondo = (p) => ({ lat: Number(p.lat.toFixed(3)), lon: Number(p.lon.toFixed(3)) });
   const plural = (n, uno, varios) => `${nf(n)} ${n === 1 ? uno : varios}`;
@@ -114,7 +117,7 @@
     const propio = guardado.leer('servidor', '');
     if (propio) return propio.replace(/\/+$/, '');
     if (!enTauri && /^https?:$/.test(location.protocol)) return '';
-    return 'http://10.0.2.2:8080';
+    return 'https://sospechoso.vigoris.tech';
   }
   // Busca un número que, junto al reto, dé un SHA-256 que parte con esos bits en
   // cero. Toma unos segundos y no molesta a nadie; a quien quiera crear miles de
@@ -149,7 +152,7 @@
     return tokenEnCurso;
   }
   async function api(ruta, { metodo = 'GET', cuerpo, auth = false, conToken = false, reintento = true } = {}) {
-    const h = {};
+    const h = enTauri ? { 'x-sosp-cliente': 'app' } : {};
     if (cuerpo !== undefined) h['Content-Type'] = 'application/json';
     if (auth) h.Authorization = 'Bearer ' + (await token());
     else if (conToken && guardado.leer('token', null)) h.Authorization = 'Bearer ' + guardado.leer('token', null);
@@ -183,31 +186,143 @@
   // En Android, «location» es precisa más aproximada. Si la persona elige
   // «Aproximada», solo queda concedida «coarseLocation», y con eso basta.
   const ubicacionConcedida = (p) => p?.location === 'granted' || p?.coarseLocation === 'granted';
+  // El teléfono parte con una lectura gruesa (antenas, wifi) y la afina en unos
+  // segundos con los satélites. Escuchamos y nos quedamos con la más precisa.
+  const GPS = { buena: 30, pasable: 100, esperaMin: 4000, tope: 9000 };
+  const enMano = () => matchMedia('(pointer: coarse)').matches;
+  const esperandoGps = new Set();
+  // Un computador no tiene satélites: si jura un margen de pocos metros, está adivinando.
+  const lectura = (g) => {
+    const m = Math.round(g.coords.accuracy) || null;
+    return { lat: g.coords.latitude, lon: g.coords.longitude, precision: !enTauri && !enMano() && m < 15 ? null : m };
+  };
+  const margen = (p) => p?.precision ?? Infinity;
+  function leerNavegador(permitido) {
+    return new Promise((ok, mal) => {
+      let mejor = null, falla = null, id = null, listo = false, primera = 0, ultima = 0;
+      const cerrar = () => {
+        if (listo) return;
+        listo = true;
+        clearTimeout(tope);
+        clearInterval(revisa);
+        if (id != null) navigator.geolocation.clearWatch(id);
+        if (mejor) ok(mejor); else mal(falla || new Error('sin gps'));
+      };
+      // Si falta el permiso, el reloj parte cuando la persona responde.
+      let tope = setTimeout(cerrar, permitido ? GPS.tope : 40000);
+      const revisa = setInterval(() => {
+        if (!mejor || performance.now() - primera < (enMano() ? GPS.esperaMin : 1200)) return;
+        // Un computador no tiene satélites: si dejó de mejorar, no hay más que esperar.
+        if (margen(mejor) <= GPS.pasable || (!enMano() && performance.now() - ultima > 1200)) cerrar();
+      }, 400);
+      id = navigator.geolocation.watchPosition((g) => {
+        if (!primera) {
+          primera = performance.now();
+          if (!permitido) { clearTimeout(tope); tope = setTimeout(cerrar, GPS.tope); }
+        }
+        const p = lectura(g);
+        if (!mejor || margen(p) < margen(mejor)) {
+          mejor = p;
+          ultima = performance.now();
+          esperandoGps.forEach((fn) => { try { fn(p); } catch { /* no corta la lectura */ } });
+        }
+        if (margen(mejor) <= GPS.buena) cerrar();
+      }, (e) => { falla = e; if (e.code === 1) cerrar(); }, { enableHighAccuracy: true, maximumAge: 0, timeout: GPS.tope });
+      if (listo) navigator.geolocation.clearWatch(id);
+    });
+  }
   async function leerGps() {
     if (enTauri) {
       try {
         const permiso = await invocar('plugin:geolocation|check_permissions');
         if (!ubicacionConcedida(permiso)) await invocar('plugin:geolocation|request_permissions', { permissions: ['location'] });
-        const r = await invocar('plugin:geolocation|get_current_position', { options: { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 } });
-        return { lat: r.coords.latitude, lon: r.coords.longitude };
+        let mejor = null;
+        const t0 = Date.now();
+        do {
+          let p;
+          try { p = lectura(await invocar('plugin:geolocation|get_current_position', { options: { enableHighAccuracy: true, timeout: GPS.tope, maximumAge: 0 } })); } catch (e) {
+            if (mejor) break; // la segunda lectura falló: la primera sigue valiendo
+            throw e;
+          }
+          if (!mejor || margen(p) < margen(mejor)) { mejor = p; esperandoGps.forEach((fn) => fn(p)); }
+          if (margen(mejor) > GPS.buena) await new Promise((r) => setTimeout(r, 700));
+        } while (margen(mejor) > GPS.buena && Date.now() - t0 < (margen(mejor) <= GPS.pasable ? GPS.esperaMin : GPS.tope));
+        return mejor;
       } catch { /* sigue con el navegador */ }
     }
     if (!navigator.geolocation) throw new Error('sin gps');
-    return new Promise((ok, mal) => navigator.geolocation.getCurrentPosition(
-      (g) => ok({ lat: g.coords.latitude, lon: g.coords.longitude }), mal,
-      { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 }));
+    let permitido = false;
+    try { permitido = (await navigator.permissions.query({ name: 'geolocation' })).state === 'granted'; } catch { /* Safari antiguo */ }
+    try { return await leerNavegador(permitido); } catch (e) {
+      if (e?.code === 1) throw e;
+      // Sin satélites a la vista (adentro de un edificio): vale más una lectura gruesa que ninguna.
+      return new Promise((ok, mal) => navigator.geolocation.getCurrentPosition((g) => ok(lectura(g)), mal, { enableHighAccuracy: false, timeout: 6000, maximumAge: 60000 }));
+    }
   }
-  async function ubicar({ forzar = false } = {}) {
+  const metrosEntre = (a, b) => {
+    const dy = (a.lat - b.lat) * 111320;
+    return Math.hypot(dy, (a.lon - b.lon) * 111320 * Math.cos(a.lat * Math.PI / 180));
+  };
+  // En un teléfono el punto marcado dura 12 horas; un computador no se mueve solo.
+  // Un computador no puede probar dónde está: mover su punto a mano pide cuenta.
+  const marcaConCuenta = () => !enMano() && !enTauri && !!puente.cuenta?.estado()?.disponible && !puente.cuenta.yo();
+  const vidaManual = () => (enMano() ? 12 * 3600e3 : 180 * 86400e3);
+  const marcadaVigente = (p) => !!p?.manual && Date.now() - p.manual < vidaManual();
+  // Sin confirmar: lectura gruesa, o de un computador, que nadie ha dicho que sea correcta.
+  const dudosa = (p) => p?.fuente === 'gps' && !p.manual && (margen(p) > 300 || !enMano());
+  let gpsEnCurso = null;
+  function guardarPosicion(p) {
+    estado.posicion = p;
+    guardado.escribir('posicion', p);
+    return p;
+  }
+  // forzar: pide una lectura nueva. soltar: olvida el punto marcado a mano.
+  // alMejorar: recibe cada lectura más precisa mientras se afina.
+  // emergencia: en un teléfono manda el GPS de ahora, no un punto marcado hace rato.
+  async function ubicar({ forzar = false, soltar = false, emergencia = false, alMejorar } = {}) {
     const p = estado.posicion;
     if (!forzar && p) return p;
-    const nueva = await leerGps().catch(() => null);
-    if (nueva) {
-      estado.posicion = { ...nueva, fuente: 'gps', t: Date.now() };
-      guardado.escribir('posicion', estado.posicion);
-      return estado.posicion;
+    const marcada = !soltar && marcadaVigente(p);
+    if (!marcada && !soltar && p?.fuente === 'gps' && margen(p) <= 50 && Date.now() - p.t < 20000) return p;
+    if (alMejorar) esperandoGps.add(alMejorar);
+    gpsEnCurso ??= leerGps().finally(() => { gpsEnCurso = null; });
+    const nueva = await gpsEnCurso.catch(() => null);
+    if (alMejorar) esperandoGps.delete(alMejorar);
+    if (marcada && emergencia && (enMano() || enTauri)) {
+      if (nueva) return { ...nueva, fuente: 'gps', t: Date.now() };
+      return { ...p, t: p.manual }; // sin GPS: la marca, con su edad a la vista
     }
-    return p || { ...EJEMPLO, t: Date.now() };
+    if (marcada) {
+      // El punto marcado a mano manda, salvo que un teléfono diga con precisión que ya te moviste.
+      const seMovio = nueva && enMano() && margen(nueva) <= 50 && metrosEntre(p, nueva) > 400;
+      if (!seMovio) return guardarPosicion({ ...p, t: Date.now() });
+    }
+    // Una lectura peor que calza con otra buena y reciente no la reemplaza: solo la correría.
+    if (nueva && !soltar && p?.fuente === 'gps' && !p.manual && Date.now() - p.t < 10 * 60e3 && margen(p) <= 100 && margen(nueva) > margen(p) * 2 &&
+      metrosEntre(p, nueva) <= margen(nueva) + margen(p)) return p;
+    if (nueva) return guardarPosicion({ ...nueva, fuente: 'gps', t: Date.now() });
+    // Sin lectura nueva, la de hace rato no sirve para decir dónde estás.
+    if (p) return p.fuente === 'gps' && Date.now() - (p.t || 0) > 10 * 60e3 ? { ...p, fuente: 'antigua' } : p;
+    return { ...EJEMPLO, t: Date.now() };
   }
+  // «Marcar dónde estoy» (módulo mapa).
+  function marcarPosicion({ lat, lon }) {
+    guardarPosicion({ lat, lon, precision: 20, fuente: 'gps', manual: Date.now(), t: Date.now() });
+    refrescarLugar();
+  }
+  function refrescarLugar() {
+    conectarVivo();
+    pintarLugar();
+    centrarMapa();
+    if (conAvisos()) cargarCerca();
+  }
+  // Hace cuánto se supo de verdad el lugar, si ya pasó rato (solo en teléfonos: un computador no se mueve).
+  function edadLugar(p) {
+    if (!p || !(enMano() || enTauri)) return '';
+    const seg = Math.floor((Date.now() - (p.manual || p.t || 0)) / 1000);
+    return seg > 600 ? hace(seg) : '';
+  }
+  const margenTxt = (p) => (p?.manual ? 'marcada por ti' + (edadLugar(p) ? ' ' + edadLugar(p) : '') : p?.precision ? '±' + (p.precision < 1000 ? nf(p.precision) + ' m' : nf(p.precision / 1000, 1) + ' km') : '');
   async function ubicacionSilenciosa() {
     try {
       let concedido = false;
@@ -287,7 +402,7 @@
       const g = GLIFOS[letra] || [0, 0, 0, 0, 0, 0, 0];
       for (let x = 0; x < 5; x++) {
         let col = '';
-        for (let y = 0; y < 7; y++) if (g[y] & (16 >> x)) col += '<circle cx="' + (i * 6 + x + 0.5) + '" cy="' + (y + 0.5) + '" r="0.42"/>';
+        for (let y = 0; y < 7; y++) if (g[y] & (16 >> x)) col += '<circle cx="' + (i * 6 + x + 0.5) + '" cy="' + (y + 0.5) + '" r="0.5"/>';
         if (col) puntos += '<g data-k="' + (k0 + i * 6 + x) + '"' + (i < rojas ? ' class="r"' : '') + '>' + col + '</g>';
       }
     });
@@ -318,7 +433,8 @@
   // El letrero se enciende columna a columna con una cabeza amarilla. Va con la Web Animations API
   // porque la CSP no deja estilos en línea (style="--k: …").
   function encender(raiz) {
-    if (sinMovimiento()) return;
+    // Encenderse es cambio de color, no movimiento: también va en «suave».
+    if (document.documentElement.dataset.mov === 'reducido') return;
     const cabeza = getComputedStyle(document.documentElement).getPropertyValue('--franja').trim() || '#ffd21f';
     raiz.querySelectorAll('svg.matriz g[data-k]').forEach((g) => {
       const delay = Number(g.dataset.k) * 9 + 160;
@@ -331,6 +447,14 @@
   const VISTAS = { mapa: (v) => vistaMapa(v), barrio: vistaCuadra, cuadra: vistaCuadra, semana: vistaSemana, avisar: vistaAvisar, comunidad: (v) => vistaComunidad(v), yo: vistaYo, ayuda: vistaAyuda };
   // Pantallas que se muestran bajo otra pestaña de la barra.
   const PESTANA = { cuadra: 'barrio', semana: 'barrio', ayuda: 'yo' };
+  let navInd = null;
+  function marcarNav(pestana) {
+    $$('.nav a').forEach((a) => (a.dataset.ir === pestana ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
+    if (!navInd) { navInd = document.createElement('span'); navInd.className = 'nav-ind'; navInd.setAttribute('aria-hidden', 'true'); }
+    const actual = $('.nav a[aria-current="page"]:not(.avisar)');
+    if (actual) actual.append(navInd); else navInd.remove();
+  }
+  let relojCambio = 0;
   function render(nombre, { foco = true } = {}) {
     if (nombre === 'cuadra') nombre = 'barrio';
     if (!VISTAS[nombre]) nombre = 'mapa';
@@ -338,11 +462,13 @@
     document.body.dataset.vista = nombre;
     $('#casa').hidden = nombre !== 'mapa';
     const pestana = PESTANA[nombre] || nombre;
-    $$('.nav a').forEach((a) => (a.dataset.ir === pestana ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
-    const navActual = $('.nav a[aria-current="page"]:not(.avisar)');
-    let navInd = $('.nav-ind');
-    if (!navInd) { navInd = document.createElement('span'); navInd.className = 'nav-ind'; navInd.setAttribute('aria-hidden', 'true'); }
-    if (navActual) navActual.append(navInd); else navInd.remove();
+    marcarNav(pestana);
+    // La entrada escalonada corre solo al cambiar de pantalla, no al refrescar datos.
+    document.body.classList.remove('cambia');
+    void document.body.offsetWidth;
+    document.body.classList.add('cambia');
+    clearTimeout(relojCambio);
+    relojCambio = setTimeout(() => document.body.classList.remove('cambia'), 1400);
     const v = $('#vista');
     v.removeAttribute('aria-busy');
     VISTAS[nombre](v);
@@ -532,9 +658,11 @@
   function pintarPendientes() {
     const caja = $('#pendientes');
     if (!caja) return;
-    const n = estado.pendientes.length;
-    caja.innerHTML = n ? `<div class="franja-aviso">${ic('i-sinred')}<div><b>${plural(n, 'aviso esperando señal', 'avisos esperando señal')}</b>
-      <p class="suave chico">Se envían solos cuando vuelva la conexión.</p></div></div>` : '';
+    const porCuenta = estado.pendientes.filter((p) => p.cuenta).length;
+    const n = estado.pendientes.length - porCuenta;
+    caja.innerHTML = (porCuenta ? `<div class="franja-aviso">${ic('i-llave')}<div class="seccion"><b>${plural(porCuenta, 'aviso espera tu cuenta', 'avisos esperan tu cuenta')}</b>
+      <p class="suave chico">Sin cuenta se publica un solo aviso. Crea la tuya y se envía solo. Una alerta urgente espera 30 minutos.</p><div><button class="btn primario" type="button" data-accion="cuenta-crear">Crear mi cuenta</button></div></div></div>` : '') + (n ? `<div class="franja-aviso">${ic('i-sinred')}<div><b>${plural(n, 'aviso esperando señal', 'avisos esperando señal')}</b>
+      <p class="suave chico">Se envían solos cuando vuelva la conexión.</p></div></div>` : '');
   }
 
   async function votar(boton) {
@@ -550,6 +678,7 @@
         estado.avisos[i] = { ...previo, ...inc, distancia_m: previo.distancia_m, rumbo: previo.rumbo, mio: previo.mio };
       }
       repintar();
+      if (!sinMovimiento()) $$('[data-voto="' + voto + '"][data-id="' + id + '"]').forEach((b) => b.animate([{ scale: 1.22, rotate: '-3deg' }, { scale: 1, rotate: '0deg' }], { duration: 300, easing: 'steps(5, end)' }));
       tostada({ lo_vi: 'Gracias. Tu confirmación quedó anotada.', falsa_alarma: 'Anotado. Si otros vecinos tampoco lo ven, se descarta.', resuelto: 'Anotado como resuelto.' }[voto]);
     } catch (e) {
       boton.classList.remove('cargando');
@@ -569,11 +698,14 @@
     try {
       await navigator.clipboard.writeText(texto);
       tostada('Texto copiado. Pégalo en WhatsApp: incluye el estado y la hora.');
-    } catch {
-      tostada('No se pudo compartir desde aquí.');
-    }
+    } catch { copiarAMano(texto); }
   }
-
+  // Sin compartir ni portapapeles: el texto queda a la vista y ya seleccionado.
+  function copiarAMano(texto) {
+    abrirHoja('<header><h2 id="hoja-titulo" tabindex="-1">Copia el texto</h2><button class="btn icono" type="button" data-cerrar aria-label="Cerrar">' + ic('i-x') + '</button></header>' +
+      '<p>Mantén presionado el texto, elige Copiar y pégalo donde quieras.</p><textarea class="copiable" readonly data-primero aria-label="Texto para copiar">' + esc(texto) + '</textarea>');
+    $('.copiable')?.select();
+  }
 
   // ---- Inicio: el mapa del barrio ----
   // El mapa vive fuera de #vista para no rehacerlo (ni su WebGL) al cambiar de pantalla.
@@ -613,6 +745,9 @@
     caja.innerHTML = boton('', 'Todo', activos.length) + FAMILIAS.map(([f, nombre]) => boton(f, nombre, n(f))).join('');
   }
 
+  const dudaHtml = (p) => '<div class="ubica-duda" role="group" aria-label="Confirma dónde estás"><p>' + ic('i-pin') + '<span><b>¿Estás donde dice «Tú»?</b> ' +
+    (enMano() ? 'La lectura viene con ' + (margenTxt(p) || 'un margen desconocido') + ' de error.' : 'Un computador no tiene GPS y puede equivocarse por varias comunas.' + (marcaConCuenta() ? ' Con tu cuenta marcas tú el punto.' : '')) + '</span></p>' +
+    '<div><button class="btn primario" type="button" data-accion="marcar-aqui">Marcar dónde estoy</button><button class="btn" type="button" data-accion="si-aqui">Sí, es aquí</button></div></div>';
   function pintarPanel() {
     const cab = $('#resumen-cerca');
     const lista = $('#tarjetas');
@@ -636,6 +771,7 @@
         '<p class="suave">' + donde + (activos.length ? '. Toca uno para confirmarlo o desmentirlo.' : '. Quiltro aprovecha de dormir.') + '</p></div></div>' +
         (p.fuente === 'gps' ? '' : '<div class="acciones"><button class="btn" type="button" data-accion="ubicarme">' + ic('i-mira') + 'Usar mi ubicación</button></div>') + pie;
     }
+    if (dudosa(p)) cab.insertAdjacentHTML('beforeend', dudaHtml(p));
     const cerrados = todos.filter((a) => !ACTIVOS.has(a.estado));
     lista.innerHTML = ordenados(activos).map(tarjetaHtml).join('') +
       (cerrados.length ? '<li class="subtitulo-lista" role="presentation">Cerrados en las últimas 24 horas</li>' + ordenados(cerrados).map(tarjetaHtml).join('') : '') +
@@ -660,6 +796,7 @@
     const lienzo = $('#mapa-lienzo');
     if (lienzo) lienzo.innerHTML = '<div class="sin-mapa">' + ic('i-pin') + '<p>' + esc(texto) + '</p></div>';
     mapaUI.montando = null;
+    carga.mapaListo();
   }
 
   function montarMapa() {
@@ -703,6 +840,7 @@
         if (matchMedia('(min-width: 1024px)').matches) mapa.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right');
         mapaUI.mapa = mapa;
         mapaUI.cfg = cfg;
+        carga.seguir(mapa);
         mapa.on('style.load', () => edificios3D(mapa));
         mapa.on('load', () => {
           ajustarMargenMapa();
@@ -870,9 +1008,22 @@
     const z = ZOOM_RADIO[estado.ajustes.radio] || 14.6;
     const f = $('#filtros');
     if (f) { f.classList.add('entra'); setTimeout(() => f.classList.remove('entra'), 1600); }
-    if (sinMovimiento()) { mapa.jumpTo({ center: [p.lon, p.lat], zoom: z, pitch: 38 }); return; }
-    mapa.jumpTo({ center: [p.lon, p.lat], zoom: z - 3, pitch: 0, bearing: -32 });
-    mapa.flyTo({ center: [p.lon, p.lat], zoom: z, pitch: 38, bearing: 0, duration: 2600, curve: 1.3, easing: (t) => 1 - Math.pow(1 - t, 4) });
+    const fin = { center: [p.lon, p.lat], zoom: z, pitch: 38, bearing: 0 };
+    mapa.jumpTo(fin);
+    if (!carga.caja) return;
+    // Bajo la pantalla de carga se dibuja el encuadre final y el de partida; al abrirse, el mapa se acerca sin huecos.
+    mapa.once('idle', () => {
+      if (sinMovimiento()) { carga.mapaListo(); return; }
+      const c = mapa.getCenter();
+      mapa.jumpTo({ center: c, zoom: z - 1.2, pitch: 0, bearing: -24 });
+      mapa.once('idle', () => carga.mapaListo());
+      puente.oir('listo', () => {
+        const q = estado.posicion || p;
+        mapa.easeTo({ ...fin, center: [q.lon, q.lat], duration: 1900, easing: (t) => 1 - Math.pow(1 - t, 4) });
+        $$('.pin', mapa.getContainer()).forEach((el) => el.classList.add('cae'));
+        if (f) { f.classList.add('entra'); setTimeout(() => f.classList.remove('entra'), 1600); }
+      });
+    });
   }
 
   // ---- Movimiento: View Transitions entre vistas y hacia el detalle (nunca en urgencias) ----
@@ -883,9 +1034,29 @@
     const raiz = document.documentElement;
     raiz.dataset.vt = tipo;
     const vt = document.startViewTransition(cambio);
-    vt.finished.finally(() => { if (raiz.dataset.vt === tipo) delete raiz.dataset.vt; });
+    // si la persona toca rápido, el navegador corta la animación anterior: no es una falla
+    [vt.ready, vt.updateCallbackDone].forEach((p) => p.catch(() => {}));
+    vt.finished.catch(() => {}).finally(() => { if (raiz.dataset.vt === tipo) delete raiz.dataset.vt; });
     return vt;
   }
+  // Cada botón responde al toque: un marco que salta hacia afuera y su ícono hace lo suyo. SOS queda firme.
+  const GESTOS = {
+    'i-compartir': [{ translate: '0 0' }, { translate: '6px -6px', opacity: 0, offset: 0.45 }, { translate: '-6px 6px', opacity: 0, offset: 0.5 }, { translate: '0 0' }],
+    'i-campana': [{ rotate: '0deg' }, { rotate: '18deg' }, { rotate: '-14deg' }, { rotate: '8deg' }, { rotate: '0deg' }],
+    'i-check': [{ scale: 0.3 }, { scale: 1.5 }, { scale: 1 }],
+    'i-mas': [{ rotate: '0deg' }, { rotate: '90deg' }],
+    'i-mira': [{ rotate: '0deg', scale: 1 }, { scale: 0.7 }, { rotate: '90deg', scale: 1 }],
+    'i-pin': [{ translate: '0 0' }, { translate: '0 -9px' }, { translate: '0 2px' }, { translate: '0 0' }],
+  };
+  const SALTO = [{ translate: '0 0' }, { translate: '0 -5px' }, { translate: '0 1px' }, { translate: '0 0' }];
+  document.addEventListener('click', (e) => {
+    if (sinMovimiento()) return;
+    const b = e.target.closest?.('button, .btn, .entrada, summary, .nav a, .opcion');
+    if (!b || b.closest('.boton-sos, #carga, .maplibregl-map, .hoja:has(.llamada.principal)')) return;
+    b.animate([{ outline: '4px solid #ffd21f', outlineOffset: '0px' }, { outline: '2px solid #ffd21f', outlineOffset: '9px' }], { duration: 280, easing: 'steps(5, end)' });
+    const svg = b.querySelector('svg.ic');
+    svg?.animate(GESTOS[svg.querySelector('use')?.getAttribute('href')?.slice(1)] || SALTO, { duration: 380, easing: 'steps(8, end)' });
+  }, true);
   function tipoVista(desde, hacia) {
     const a = ORDEN_NAV.indexOf(PESTANA[desde] || desde);
     const b = ORDEN_NAV.indexOf(PESTANA[hacia] || hacia);
@@ -910,9 +1081,11 @@
     const id = Number($('#det-extra')?.dataset.id);
     const destino = disco && id ? ($('.tarjeta[data-ver="' + id + '"] .disco') || mapaUI.marcadores.get(id)?.getElement()) : null;
     if (destino) disco.style.viewTransitionName = 'aviso-disco';
+    // La animación puede partir tarde: si entretanto se abrió otra hoja (SOS, por ejemplo), esa no se toca.
+    const cual = hojaNum;
     const vt = transicion('cerrar', () => {
       if (destino) disco.style.viewTransitionName = '';
-      cerrarHoja();
+      if (cual === hojaNum) cerrarHoja();
       if (destino) destino.style.viewTransitionName = 'aviso-disco';
     });
     vt?.finished.finally(() => { if (destino) destino.style.viewTransitionName = ''; });
@@ -974,7 +1147,7 @@
       (x.texto ? '<span class="suave chico">' + esc(x.texto) + '</span>' : '') + '</span>' + ic('i-sigue');
     const datos = x.dato ? ' data-dato="' + esc(x.dato) + '"' : '';
     return x.href
-      ? '<li><a class="entrada' + fam + '" href="' + esc(x.href) + '">' + cuerpo + '</a></li>'
+      ? '<li><a class="entrada' + fam + '" href="' + esc(x.href) + '"' + (/^https:/.test(x.href) ? ' target="_blank" rel="noopener noreferrer"' : '') + '>' + cuerpo + '</a></li>'
       : '<li><button class="entrada' + fam + '" type="button" data-accion="' + esc(x.accion) + '"' + datos + '>' + cuerpo + '</button></li>';
   }
   const entradasDe = (donde, fijas = []) => [...fijas, ...entradas.filter((x) => x.donde === donde)].sort((a, b) => (a.orden ?? 50) - (b.orden ?? 50));
@@ -986,6 +1159,7 @@
       { id: 'arreglos', titulo: 'Arreglos del barrio', texto: 'Luminarias, microbasurales y cortes de luz o agua', icono: 'i-ampolleta', familia: 'barrio', accion: 'ver-familia', dato: 'barrio', orden: 30 },
       { id: 'convivencia', titulo: 'Convivencia', texto: 'Ruidos y problemas entre vecinos, sin funas', icono: 'i-ruido', familia: 'convivencia', accion: 'ver-familia', dato: 'convivencia', orden: 35 },
       { id: 'semana', titulo: 'Resumen de la semana', texto: 'Lo que pasó comparado con lo normal en tu barrio', icono: 'i-semana', href: '#semana', orden: 40 },
+      { id: 'niveles', titulo: 'Cómo subir de nivel', texto: 'Qué suma puntos y cuánto pesa tu palabra', icono: 'i-semana', accion: 'ver-niveles', orden: 45 },
       { id: 'reglas', titulo: 'Reglas de la cuadra', texto: 'Sospechamos de situaciones, no de personas', icono: 'i-escudo', accion: 'ver-reglas', orden: 90 },
       { id: 'invitar', titulo: 'Invita a tu cuadra', texto: 'Con más vecinos, un aviso se confirma o se desmiente más rápido', icono: 'i-compartir', accion: 'invitar', orden: 95 },
     ];
@@ -999,7 +1173,7 @@
     if (navigator.share) {
       try { await navigator.share({ title: 'SOSpechoso', text: texto, url }); return; } catch (e) { if (e.name === 'AbortError') return; }
     }
-    try { await navigator.clipboard.writeText(texto + ' ' + url); tostada('Invitación copiada. Pégala en el grupo de tu cuadra.'); } catch { tostada('No se pudo compartir desde aquí.'); }
+    try { await navigator.clipboard.writeText(texto + ' ' + url); tostada('Invitación copiada. Pégala en el grupo de tu cuadra.'); } catch { copiarAMano(texto + ' ' + url); }
   }
 
   // ---- Lugar y radio (desde la barra de arriba) ----
@@ -1007,13 +1181,15 @@
     const b = $('#boton-lugar');
     if (!b) return;
     const p = estado.posicion || EJEMPLO;
-    b.querySelector('span').textContent = (p.fuente === 'gps' ? 'Tu cuadra' : 'Ejemplo: Santiago') + ' · ' + radioTxt();
+    b.querySelector('span').textContent = (p.fuente === 'gps' ? (p.manual ? 'Tu punto' : dudosa(p) ? 'Zona aproximada' : 'Tu cuadra') : 'Ejemplo: Santiago') + ' · ' + radioTxt();
   }
   function abrirLugar() {
     const p = estado.posicion || EJEMPLO;
     abrirHoja('<header><h2 id="hoja-titulo" tabindex="-1" data-primero>Dónde miras</h2><button class="btn icono" type="button" data-cerrar aria-label="Cerrar">' + ic('i-x') + '</button></header>' +
-      '<p class="suave">' + (p.fuente === 'gps' ? 'Usamos tu ubicación aproximada: al servidor llega redondeada a unos 100 m.' : 'Estás viendo el centro de Santiago como ejemplo. Activa tu ubicación para ver tu cuadra.') + '</p>' +
-      '<div><button class="btn primario" type="button" data-accion="ubicarme">' + ic('i-mira') + (p.fuente === 'gps' ? 'Actualizar mi ubicación' : 'Usar mi ubicación') + '</button></div>' +
+      '<p class="suave">' + (p.manual ? 'Estás usando el punto que marcaste a mano. Al servidor llega redondeado a unos 100 m.' : p.fuente === 'gps' ? 'Al servidor tu ubicación llega redondeada a unos 100 m.' : 'Estás viendo el centro de Santiago como ejemplo. Activa tu ubicación para ver tu cuadra.') + '</p>' +
+      (p.fuente === 'gps' && !p.manual ? '<p class="precision' + (margen(p) > 150 ? ' mala' : '') + '"><b class="num">' + (margenTxt(p) || 'Margen desconocido') + '</b><span>' + (margen(p) > 150 ? 'Es una lectura gruesa: puedes aparecer a varias cuadras. ' + (enMano() ? 'Sal a un lugar abierto y activa la ubicación precisa del teléfono, o márcala tú.' : 'Un computador no tiene GPS: adivina por el wifi o la conexión. ' + (marcaConCuenta() ? 'Con tu cuenta marcas tú el punto.' : 'Márcala tú y listo.')) : 'Es el margen de error de la lectura de ' + hace(Math.max(0, (Date.now() - (p.t || 0)) / 1000)) + '.') + '</span></p>' : '') +
+      '<div class="acciones"><button class="btn primario" type="button" data-accion="ubicarme">' + ic('i-mira') + (p.manual ? 'Volver al GPS' : p.fuente === 'gps' ? 'Leer de nuevo' : 'Usar mi ubicación') + '</button>' +
+      '<button class="btn" type="button" data-accion="marcar-aqui">' + ic('i-pin') + '¿No es ahí? Escríbela o márcala</button></div>' +
       '<div class="seccion"><b id="l-radio-h">Hasta dónde ver avisos</b><div class="segmentos" role="group" aria-labelledby="l-radio-h">' +
       RADIOS.map((r) => '<button type="button" data-radio="' + r + '" aria-pressed="' + (r === estado.ajustes.radio) + '">' + radioTxt(r) + '</button>').join('') + '</div></div>');
   }
@@ -1199,20 +1375,30 @@
     const b = estado.borrador;
     boton.classList.add('cargando');
     boton.disabled = true;
-    const p = await ubicar({ forzar: true });
-    if (p.fuente !== 'gps' && !b.ejemplo) {
-      $('#ubic-estado').innerHTML = `No pudimos leer tu ubicación. Actívala en el teléfono y vuelve a intentar.
-        <button class="enlace" type="button" data-accion="usar-ejemplo">Probar con la ubicación de ejemplo</button>`;
-      boton.classList.remove('cargando');
-      boton.disabled = false;
-      return;
+    const avisa = (html) => { const c = $('#ubic-estado'); if (c) c.innerHTML = html; };
+    let p = null;
+    if (!b.lugar) {
+      avisa('Afinando tu ubicación…');
+      p = await ubicar({ forzar: true, alMejorar: (x) => avisa('Afinando tu ubicación… ' + margenTxt(x)) });
+      avisa('');
+      const falta = p.fuente !== 'gps';
+      if (falta || (margen(p) > 150 && !p.manual && !b.gruesa)) {
+        avisa(`<span class="franja-aviso">${ic('i-pin')}<span class="seccion"><b>${falta ? 'No pudimos leer tu ubicación' : margenTxt(p) ? 'Tu ubicación viene con un margen de ' + margenTxt(p) : 'No sabemos qué tan exacta es tu ubicación'}</b>
+          <span>${falta ? 'Actívala en el teléfono y vuelve a intentar, o marca en el mapa dónde pasa.' : 'El aviso podría caer a varias cuadras. Marca en el mapa dónde pasa.'}</span>
+          <span class="acciones"><button class="btn primario" type="button" data-accion="mapa-ajustar">Marcar en el mapa</button>${falta ? '' : '<button class="btn" type="button" data-accion="gruesa">Está bien así</button>'}</span></span></span>`);
+        $('#ubic-estado .btn')?.focus();
+        boton.classList.remove('cargando');
+        boton.disabled = false;
+        return;
+      }
     }
-    const q = redondo(b.lugar || p); // b.lugar: «Ajustar el lugar» (módulo mapa), a 300 m o menos de ti
-    const cuerpo = { categoria: b.categoria || 'otro', texto: b.texto.trim(), lat: q.lat, lon: q.lon, unir_a: b.unirA };
+    const q = redondo(b.lugar || p); // b.lugar: «Ajustar el lugar» (módulo mapa)
+    const cuerpo = { categoria: b.categoria || 'otro', texto: b.texto.trim(), lat: q.lat, lon: q.lon, unir_a: b.unirA, sin_gps: !!b.lugar?.sinGps };
     try {
       const r = await api('/reportes', { metodo: 'POST', cuerpo, auth: true });
       registrarMio(r.incidente.id);
       estado.borrador = nuevoBorrador();
+      olvidarBorrador();
       pintarListo(r, cuerpo.categoria);
       puente.emitir('publicado', r.incidente);
     } catch (e) {
@@ -1221,6 +1407,11 @@
         b.paso = 2;
         pintarAvisar();
         tostada('Hay que ajustar el texto antes de publicar.');
+      } else if (e.datos?.detalle?.codigo === 'cuenta_requerida') {
+        boton.classList.remove('cargando');
+        boton.disabled = false;
+        guardarBorrador();
+        pedirCuenta(cuerpo.categoria, e);
       } else if (e.sinRed) {
         estado.pendientes.push({ cuerpo, t: Date.now() });
         guardado.escribir('pendientes', estado.pendientes);
@@ -1233,19 +1424,61 @@
       }
     }
   }
+  // El borrador sobrevive a crear la cuenta (Google recarga la página). Queda en este teléfono y dura 2 horas.
+  function guardarBorrador() { if (estado.borrador.texto.trim()) guardado.escribir('borrador', { ...estado.borrador, veredicto: null, propuesta: null, t: Date.now() }); }
+  function olvidarBorrador() { guardado.escribir('borrador', null); }
+  function recuperarBorrador() {
+    const b = guardado.leer('borrador', null);
+    if (!b) return;
+    if (Date.now() - b.t < 2 * 3600e3) estado.borrador = { ...nuevoBorrador(), ...b }; else olvidarBorrador();
+  }
+  function pedirCuenta(categoria, e) {
+    const c = CAT[categoria] || CAT.otro;
+    const motivo = e?.datos?.detalle?.motivo;
+    const titulo = { red: 'Hay muchos avisos desde tu conexión', lugar: 'Marca el lugar con tu cuenta' }[motivo] || 'Ya usaste tu aviso sin cuenta';
+    abrirHoja(`<header><h2 id="hoja-titulo" tabindex="-1" data-primero>${titulo}</h2><button class="btn icono" type="button" data-cerrar aria-label="Cerrar">${ic('i-x')}</button></header>
+      ${c.urgente ? `<p><b>Si hay peligro, llama ahora.</b></p><div class="llamadas">${c.numeros.slice(0, 2).map((n, i) => llamadaHtml(n, i === 0 ? 'destacada' : '')).join('')}</div>` : ''}
+      <p>${motivo === 'red' || motivo === 'lugar' ? esc(e.message) : 'Sin cuenta se publica uno solo: así nadie llena el barrio de avisos falsos. Crea la tuya y este se publica al volver.'} Tu texto queda guardado.</p>
+      ${puente.cajaCuenta?.({ sinTitulo: true }) || '<a class="btn primario grande" href="#cuenta">Crear mi cuenta</a>'}`);
+  }
+  function abrirNiveles() {
+    const fila = (n, t, d) => `<li><b class="num">${n}</b><span><b>${t}</b><span class="suave chico">${d}</span></span></li>`;
+    abrirHoja(`<header><h2 id="hoja-titulo" tabindex="-1" data-primero>Cómo subir de nivel</h2><button class="btn icono" type="button" data-cerrar aria-label="Cerrar">${ic('i-x')}</button></header>
+      <p>Subes cuando <b>aciertas</b>, no cuando publicas mucho. Mientras más alto tu nivel, más pesa tu palabra.</p>
+      <h3>Qué suma puntos</h3>
+      <ul class="suma">
+        ${fila('+20', 'Una mascota volvió a casa', 'Con el aviso que tú publicaste o ayudaste a resolver.')}
+        ${fila('+10', 'Tu aviso se confirmó', 'Otros vecinos dijeron «Lo vi» y el aviso quedó confirmado.')}
+        ${fila('+8', 'Frenaste una falsa alarma', 'Marcaste «Falsa alarma» y tenías razón.')}
+        ${fila('+6', 'Se arregló algo del barrio', 'Avisaste una luminaria o un basural, y quedó verificado.')}
+        ${fila('+5', 'Confirmaste bien', 'Dijiste «Lo vi» en un aviso que resultó cierto.')}
+        ${fila('+3', 'Tu primer aviso', 'Una sola vez, para partir.')}
+        ${fila('0', 'Comentar, dar las gracias o publicar más', 'Sirve al barrio, pero no da puntos: así nadie los junta a puro escribir.')}
+      </ul>
+      <h3>Los niveles</h3>
+      <div class="tabla-niveles"><table><thead><tr><th scope="col">Nivel</th><th scope="col">Puntos</th><th scope="col">Tu palabra</th></tr></thead><tbody>
+        ${NIVELES.map(([n, u, w]) => `<tr><th scope="row">${n}</th><td class="num">${u}</td><td class="num">${w}×</td></tr>`).join('')}</tbody></table></div>
+      <ul class="principios">
+        <li><b>Sin cuenta</b>, todos los avisos del mismo lugar valen como uno solo, sean diez o diez mil.</li>
+        <li><b>Con cuenta</b>, tu voto pesa según tu nivel desde el día siguiente a crearla.</li>
+        <li><b>Equivocarte de buena fe no quita puntos.</b> Pero si te equivocas seguido, tu palabra pesa menos.</li>
+        <li><b>Nadie decide solo.</b> Para confirmar o descartar un aviso siempre hace falta más de un vecino.</li>
+      </ul>
+      ${puente.cuenta?.yo() ? '<div><button class="btn grande" type="button" data-cerrar>Entendido</button></div>' : puente.cajaCuenta?.({ sinTitulo: true }) || ''}`);
+  }
   function pintarListo(r, categoria) {
     const c = CAT[categoria] || CAT.otro;
     const v = $('#vista');
     const titulo = !r ? 'Quedó guardado' : r.nuevo ? 'Aviso publicado' : 'Te sumaste a un aviso';
     const texto = !r ? 'No hay señal. Lo enviamos solo apenas vuelva la conexión.'
       : r.nuevo ? 'Tus vecinos ya lo ven en su línea. Si alguien lo confirma, gana peso.'
-        : `Alguien ya lo había avisado. Ahora son ${plural(r.incidente.reporteros, 'vecino', 'vecinos')}.`;
+        : `Alguien ya lo había avisado. ${r.incidente.reporteros > 1 ? 'Ahora son ' + r.incidente.reporteros + ' vecinos.' : 'El tuyo quedó sumado al que ya estaba.'}`;
     v.innerHTML = `${recorridoHtml(4)}<section class="seccion vacio">
         ${c.urgente ? '' : quiltro('feliz')}<h2>${titulo}</h2><p>${texto}</p>
         ${c.urgente ? `<p><b>Si hay peligro, llama.</b> Las llamadas funcionan sin internet.</p><div class="llamadas">${c.numeros.slice(0, 2).map((n, i) => llamadaHtml(n, i === 0 ? 'destacada' : '')).join('')}</div>` : ''}
         <div class="acciones"><a class="btn primario" href="#mapa">Ver el mapa</a>
         ${r ? `<button class="btn" type="button" data-compartir="${r.incidente.id}">${ic('i-compartir')}Compartir</button>` : ''}</div>
-      </section>`;
+      </section>${puente.cuenta?.yo() ? '' : puente.cajaCuenta?.({ titulo: 'Que tu palabra pese', texto: 'Ese era tu único aviso sin cuenta. Con la tuya avisas las veces que haga falta y ganas puntos cuando aciertas.' }) || ''}`;
     if (r) {
       const i = estado.avisos.findIndex((a) => a.id === r.incidente.id);
       const inc = { ...r.incidente, distancia_m: 0, mio: true };
@@ -1296,6 +1529,7 @@
   // ---- Yo ----
   async function vistaYo(v) {
     const fijasYo = [{ id: 'ayuda', titulo: 'Números de emergencia y qué hacer', texto: '133, 131, 132 y guías para cada caso', icono: 'i-fono', href: '#ayuda', orden: 10 }];
+    if (APOYO_URL) fijasYo.push({ id: 'apoyo', titulo: 'Apoya el proyecto', texto: 'Con lo que quieras. Paga el servidor y las mejoras.', icono: 'i-huella', href: APOYO_URL, orden: 80 });
     v.innerHTML = `<section class="seccion" id="perfil" aria-busy="true"><h2>Tu recorrido</h2><p class="suave">Cargando…</p></section>
       <ul class="entradas">${entradasDe('yo', fijasYo).map(entradaHtml).join('')}</ul>
       ${ajustesHtml()}${contactosHtml()}${privacidadHtml()}`;
@@ -1315,13 +1549,15 @@
     const avance = sig ? Math.round(((p.puntos - base) / (sig[1] - base)) * 100) : 100;
     const ganados = new Set(p.logros.map((l) => l.nombre));
     const h = p.historial;
-    caja.innerHTML = `<h2>Tu recorrido</h2>
+    const invita = !p.con_cuenta && p.cuentas_disponibles ? puente.cajaCuenta?.({ texto: p.aviso_usado ? 'Ya usaste tu único aviso sin cuenta. Con la tuya sigues avisando, y tu palabra pesa más cada vez que aciertas.' : 'Sin cuenta puedes publicar un solo aviso y tu voto no pesa por nivel. Con la tuya avisas las veces que haga falta.' }) || '' : '';
+    caja.innerHTML = `${invita}<h2>Tu recorrido</h2>
       <div class="tablero"><div class="fila">${quiltro('feliz')}<div><p class="estado-titulo" data-matriz>${esc(p.nivel)}</p>
-        <p class="suave num">${plural(p.puntos, 'punto', 'puntos')} · tu palabra pesa ${nf(p.reputacion, 2)}×</p></div></div>
+        <p class="suave num">${plural(p.puntos, 'punto', 'puntos')}${p.peso != null ? ` · tu palabra pesa ${nf(p.peso, 2)}×` : ''}</p></div></div>
         ${sig ? `<div class="seccion"><div class="progreso" role="progressbar" aria-label="Avance a ${sig[0]}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${avance}"><span data-ancho="${avance}"></span></div>
         <p class="suave chico num">Te faltan ${plural(p.siguiente_nivel_en, 'punto', 'puntos')} para ${sig[0]}.</p></div>` : ''}</div>
       <ol class="niveles">${NIVELES.map(([n, u], k) => `<li class="${k < i ? 'pasado' : k === i ? 'actual' : 'futuro'}" ${k === i ? 'aria-current="step"' : ''}><b>${n}</b><span class="suave chico num">${u ? `desde ${u} puntos` : 'el comienzo'}</span></li>`).join('')}</ol>
-      <p class="suave chico">Los puntos premian acertar: confirmar lo que de verdad pasó, detectar falsas alarmas y ayudar a arreglar el barrio. Publicar más no da más puntos, y equivocarse de buena fe no resta.</p>
+      <p class="suave chico">Los puntos premian acertar, no publicar más.${p.con_cuenta && p.peso == null ? ' Tu voto empieza a pesar por nivel al día siguiente de crear tu cuenta.' : ''}</p>
+      <div><button class="btn" type="button" data-accion="ver-niveles">${ic('i-semana')}Cómo subir de nivel</button></div>
       <h3>Logros</h3>
       <ul class="logros">${LOGROS.map(([n, d, icono]) => `<li class="logro ${ganados.has(n) ? '' : 'bloqueado'}"><span class="disco">${ic(icono)}</span>
         <div><b>${n}</b><p class="chico">${d}${ganados.has(n) ? '' : ' · pendiente'}</p></div></li>`).join('')}</ul>
@@ -1344,8 +1580,8 @@
       <div class="segmentos" role="group" aria-labelledby="l-radio">${RADIOS.map((r) => `<button type="button" data-radio="${r}" aria-pressed="${r === a.radio}">${radioTxt(r)}</button>`).join('')}</div>
       <label class="ajuste"><span><b>Solo avisos urgentes</b><span class="suave chico">Robos en curso, disparos, incendios y accidentes.</span></span>
         <input type="checkbox" role="switch" class="interruptor" data-ajuste="soloUrgentes" ${a.soloUrgentes ? 'checked' : ''}></label>
-      <label class="ajuste"><span><b>Letra grande</b><span class="suave chico">Agranda todo el texto de la app.</span></span>
-        <input type="checkbox" role="switch" class="interruptor" data-ajuste="letraGrande" ${a.letraGrande ? 'checked' : ''}></label>
+      <div class="ajuste"><span><b>Accesibilidad</b><span class="suave chico">Letra, contraste, voz, vibración y pedir ayuda sin hablar.</span></span>
+        <button class="btn" type="button" data-accion="acceso">Abrir</button></div>
       <div class="ajuste"><span><b id="l-mov">Movimiento</b><span class="suave chico">Animaciones de la app. «Como el sistema» sigue la opción de tu teléfono.</span></span></div>
       <div class="segmentos" role="group" aria-labelledby="l-mov">${[['sistema', 'Como el sistema'], ['pleno', 'Completo'], ['reducido', 'Reducido']].map(([k, t]) => `<button type="button" data-movimiento="${k}" aria-pressed="${(a.movimiento || 'sistema') === k}">${t}</button>`).join('')}</div>
       <div class="ajuste"><span><b>Notificaciones</b><span class="suave chico">Máximo 3 al día, salvo urgencias. Siempre te contamos cuando algo ya pasó.</span></span>
@@ -1367,7 +1603,7 @@
   function privacidadHtml() {
     return `<section class="seccion"><h2>Tu privacidad</h2>
       <ul class="principios">
-        <li>Sin nombre, correo ni teléfono: tu cuenta es un código al azar guardado en este teléfono.</li>
+        <li>Nunca guardamos tu nombre, tu correo ni tu número. Si creas cuenta con Google o con tu correo, queda solo una huella que no se puede leer.</li>
         <li>Tu ubicación exacta no sale del teléfono: al servidor llega redondeada a unos 100 m.</li>
         <li>Lo que avisas se desvincula de tu código 30 días después de cerrado el aviso.</li>
         <li>La IA viene apagada. Si el servidor la activa, solo recibe el texto, nunca tu ubicación.</li>
@@ -1418,8 +1654,10 @@
   let antesDeHoja = null;
   let trasAceptar = null;
   // Mientras la hoja está abierta, lo de atrás queda inerte: el foco no se escapa.
-  const fondoDeHoja = () => $$('.saltar, .app, .nav');
+  const fondoDeHoja = () => $$('.saltar, .app, .nav, .bienvenida');
+  let hojaNum = 0;
   function abrirHoja(html) {
+    hojaNum++;
     if ($('#velo').classList.contains('oculto')) antesDeHoja = document.activeElement;
     trasAceptar = null;
     $('#hoja').innerHTML = html;
@@ -1434,12 +1672,15 @@
     trasAceptar = null;
     $('#velo').classList.add('oculto');
     document.body.style.overflow = '';
-    fondoDeHoja().forEach((el) => { el.inert = false; });
+    // Con la bienvenida abierta, la app sigue tapada.
+    const tapada = $('.bienvenida');
+    if (tapada) document.body.style.overflow = 'hidden';
+    fondoDeHoja().forEach((el) => { el.inert = !!tapada && el !== tapada; });
     (antesDeHoja?.isConnected && antesDeHoja !== document.body ? antesDeHoja : $('#vista'))?.focus({ preventScroll: true });
   }
   function smsHref(p) {
     const fonos = estado.contactos.map((c) => c.fono.replace(/[^\d+]/g, '')).join(',');
-    const donde = p && p.fuente === 'gps' ? ` Estoy aquí: https://www.openstreetmap.org/?mlat=${p.lat.toFixed(5)}&mlon=${p.lon.toFixed(5)}#map=18/${p.lat.toFixed(5)}/${p.lon.toFixed(5)}` : '';
+    const donde = p && p.fuente === 'gps' ? ` ${edadLugar(p) ? 'Mi última ubicación conocida, de ' + edadLugar(p) : 'Estoy aquí'}: https://www.openstreetmap.org/?mlat=${p.lat.toFixed(5)}&mlon=${p.lon.toFixed(5)}#map=18/${p.lat.toFixed(5)}/${p.lon.toFixed(5)}` : '';
     return `sms:${fonos}?body=${encodeURIComponent(`Necesito ayuda.${donde} (enviado con SOSpechoso)`)}`;
   }
   async function abrirSos() {
@@ -1453,11 +1694,14 @@
         <p class="suave chico">Tu ubicación exacta va solo a tus contactos, no a SOSpechoso.</p>`
         : `<p class="suave">Agrega contactos de confianza en <a href="#yo" data-cerrar>Yo</a> para avisarles con un toque.</p>`}`);
     puente.emitir('sos', $('#hoja'));
-    const p = await ubicar({ forzar: true });
-    const coords = $('#coords');
-    if (coords) coords.textContent = p.fuente === 'gps' ? `${p.lat.toFixed(5)}, ${p.lon.toFixed(5)}` : 'No pudimos ubicarte. Activa la ubicación del teléfono.';
-    const sms = $('#sms');
-    if (sms) sms.href = smsHref(p);
+    const mostrar = (p) => {
+      const coords = $('#coords');
+      if (coords) coords.textContent = p.fuente !== 'gps' ? 'No pudimos ubicarte. Di la calle, el número y dos calles cercanas.'
+        : `${p.lat.toFixed(5)}, ${p.lon.toFixed(5)} (${margenTxt(p) || 'aproximada'})${edadLugar(p) || margen(p) > 150 ? '. Puede estar corrida: di dos calles cercanas.' : ''}`;
+      const sms = $('#sms');
+      if (sms) sms.href = smsHref(p);
+    };
+    mostrar(await ubicar({ forzar: true, emergencia: true, alMejorar: (x) => mostrar({ ...x, fuente: 'gps' }) }));
   }
 
   // ---------- reglas, denuncias y bloqueos ----------
@@ -1467,7 +1711,7 @@
       <li><b>Conductas, no personas.</b><span>Cuenta qué pasa, no cómo es alguien: nada de rasgos, ropa, piel ni nacionalidad.</span></li>
       <li><b>Nada de funas ni justicia por mano propia.</b><span>No publiques para exponer, amenazar ni llamar a castigar a nadie.</span></li>
       <li><b>En peligro, primero el 133.</b><span>La app no reemplaza a Carabineros, al SAMU ni a Bomberos. <a href="tel:133">Llamar al 133</a></span></li>
-      <li><b>Ubicación aproximada y datos mínimos.</b><span>Tu ubicación llega redondeada a unos 100 m. No te pedimos nombre, correo ni teléfono.</span></li>
+      <li><b>Ubicación aproximada y datos mínimos.</b><span>Tu ubicación llega redondeada a unos 100 m. No guardamos tu nombre, tu correo ni tu número.</span></li>
       <li><b>Puedes borrar todo cuando quieras.</b><span>En Yo, con Borrar mis datos.</span></li>
     </ol>`;
   }
@@ -1489,7 +1733,7 @@
           <button class="enlace" type="button" data-cerrar>${alPublicar ? 'Ahora no' : 'Ahora no, solo quiero mirar'}</button></div>`;
     abrirHoja(`<header><h2 id="hoja-titulo" tabindex="-1" data-primero>Las reglas de la cuadra</h2><button class="btn icono" type="button" data-cerrar aria-label="Cerrar">${ic('i-x')}</button></header>
       ${intro}${reglasHtml()}
-      <p class="chico">Todo el detalle en los <a href="terminos.html">términos de uso</a> y la <a href="privacidad.html">política de privacidad</a>.</p>
+      <p class="chico">Para mayores de 18 años. Todo el detalle en los <a href="terminos.html">términos de uso</a> y la <a href="privacidad.html">política de privacidad</a>.</p>
       ${pie}`);
   }
   function aceptarTerminos() {
@@ -1629,6 +1873,7 @@
     tostada(`${titulo}: ${ETIQUETAS[inc.estado]}`);
     if (!sinMovimiento()) navigator.vibrate?.(inc.urgente ? [180, 90, 180] : 60);
     notificar(titulo, cuerpo);
+    puente.emitir('alerta', { titulo, cuerpo, urgente: !!inc.urgente });
     estado.notificados[inc.id] = { t: Date.now(), nombre: inc.nombre };
     guardado.escribir('notificados', estado.notificados);
   }
@@ -1663,14 +1908,16 @@
     for (const p of estado.pendientes) {
       const c = CAT[p.cuerpo.categoria];
       if (Date.now() - p.t > (c?.urgente ? 30 * 60e3 : 24 * 3600e3)) {
-        tostada('Un aviso guardado sin señal quedó muy viejo y no se envió.');
+        tostada(c?.urgente ? 'Una alerta guardada venció a los 30 minutos y no se envió. Si sigue pasando, avisa de nuevo.' : 'Un aviso guardado quedó muy viejo y no se envió.');
         continue;
       }
+      if (p.cuenta && !puente.cuenta?.yo()) { quedan.push(p); continue; }
       try {
         const r = await api('/reportes', { metodo: 'POST', cuerpo: p.cuerpo, auth: true });
         registrarMio(r.incidente.id);
       } catch (e) {
-        if (e.sinRed || e.estado === 429 || e.estado >= 500) quedan.push(p);
+        if (e.datos?.detalle?.codigo === 'cuenta_requerida') quedan.push({ ...p, cuenta: true });
+        else if (e.sinRed || e.estado === 429 || e.estado >= 500) quedan.push(p);
       }
     }
     const enviados = estado.pendientes.length - quedan.length;
@@ -1694,14 +1941,21 @@
   // ---------- ajustes ----------
   const mqMovimiento = matchMedia('(prefers-reduced-motion: reduce)');
   function aplicarAjustes() {
-    document.documentElement.classList.toggle('letra-grande', !!estado.ajustes.letraGrande);
+    const raiz = document.documentElement;
+    const a = estado.ajustes;
+    raiz.dataset.letra = a.letra || (a.letraGrande ? 'grande' : 'normal');
+    // Sin elegir nada, el contraste sigue al sistema.
+    raiz.dataset.contraste = (a.contraste ?? matchMedia('(prefers-contrast: more)').matches) ? 'alto' : 'normal';
+    raiz.toggleAttribute('data-facil', !!a.facil);
+    raiz.toggleAttribute('data-botones', !!a.botones);
     const m = estado.ajustes.movimiento || 'sistema';
-    document.documentElement.dataset.mov = m === 'sistema' ? (mqMovimiento.matches ? 'reducido' : 'pleno') : m;
+    document.documentElement.dataset.mov = m === 'sistema' ? (mqMovimiento.matches ? 'suave' : 'pleno') : m;
   }
   mqMovimiento.addEventListener?.('change', () => aplicarAjustes());
   function guardarAjustes() {
     guardado.escribir('ajustes', estado.ajustes);
     aplicarAjustes();
+    puente.emitir('ajustes', estado.ajustes);
   }
   async function cargarCategorias() {
     try {
@@ -1761,14 +2015,13 @@
     }
     switch (t.dataset.accion) {
       case 'reintentar': render(estado.vista); break;
+      case 'si-aqui': marcarPosicion(estado.posicion); tostada('Listo: guardamos este punto.'); break;
       case 'ubicarme': {
         t.classList.add('cargando');
-        const p = await ubicar({ forzar: true });
-        if (p.fuente !== 'gps') tostada('No pudimos leer tu ubicación. Revisa el permiso en el teléfono.');
-        conectarVivo();
-        pintarLugar();
-        centrarMapa();
-        cargarCerca();
+        const p = await ubicar({ forzar: true, soltar: true });
+        if (p.fuente !== 'gps') tostada('No pudimos leer tu ubicación. Revisa el permiso o márcala en el mapa.');
+        refrescarLugar();
+        if (t.isConnected && t.closest('#hoja')) abrirLugar(); else t.classList.remove('cargando');
         break;
       }
       case 'sin-categoria': b.categoria = null; b.paso = 2; pintarAvisar(); $('#texto')?.focus(); break;
@@ -1785,13 +2038,14 @@
         break;
       case 'descartar-propuesta': b.propuesta = null; $('#propuesta').innerHTML = ''; break;
       case 'a-publicar': aPublicar(); break;
-      case 'usar-ejemplo': b.ejemplo = true; estado.posicion = estado.posicion || { ...EJEMPLO, t: Date.now() }; publicar($('[data-accion="publicar"]')); break;
+      case 'gruesa': b.gruesa = true; publicar($('[data-accion="publicar"]')); break;
       case 'publicar': publicar(t); break;
       case 'aceptar-terminos': aceptarTerminos(); break;
       case 'ver-reglas': abrirTerminos(); break;
+      case 'ver-niveles': abrirNiveles(); break;
       case 'centrar': {
         const p = await ubicar({ forzar: true });
-        if (p.fuente !== 'gps') tostada('No pudimos leer tu ubicación. Revisa el permiso en el teléfono.');
+        tostada(p.fuente === 'gps' ? 'Mapa centrado en ti.' : 'No pudimos leer tu ubicación. Revisa el permiso en el teléfono.');
         pintarLugar();
         centrarMapa();
         cargarCerca();
@@ -1833,7 +2087,13 @@
           setTimeout(() => { confirmaBorrar = false; if (t.isConnected) t.textContent = 'Borrar'; }, 5000);
           break;
         }
-        try { if (guardado.leer('token', null)) await api('/dispositivos/yo', { metodo: 'DELETE', auth: true }); } catch { /* igual borramos lo local */ }
+        // Si el servidor no pudo, no se borra lo local: sin el código ya no habría cómo pedirlo de nuevo.
+        try { if (guardado.leer('token', null)) await api('/dispositivos/yo', { metodo: 'DELETE', auth: true }); } catch (err) {
+          confirmaBorrar = false;
+          t.textContent = 'Borrar';
+          tostada(err.sinRed ? 'Sin conexión no podemos borrar lo del servidor. Inténtalo con internet.' : err.message);
+          break;
+        }
         try { Object.keys(localStorage).filter((k) => k.startsWith('sosp.')).forEach((k) => localStorage.removeItem(k)); } catch { /* nada */ }
         location.hash = 'mapa';
         location.reload();
@@ -1877,7 +2137,9 @@
     entradas,
     // Instancia de MapLibre del inicio (también llega con oir('mapa')).
     mapa: null,
-    abrirAviso, repintar, centrarMapa,
+    abrirAviso, repintar, centrarMapa, token, marcarPosicion, margenTxt, edadLugar, guardarBorrador, enviarPendientes, matrizHtml, guardarAjustes, marcarNav, sinMovimiento, enMano, marcaConCuenta,
+    // Promesas que la pantalla de carga espera (con tope) antes de abrirse.
+    esperas: [],
     oir(evento, fn) { (oyentes[evento] ||= []).push(fn); },
     emitir(evento, datos) { (oyentes[evento] || []).forEach((fn) => { try { fn(datos); } catch (err) { console.error(err); } }); },
   };
@@ -1897,8 +2159,80 @@
     if (window.ResizeObserver) { const ro = new ResizeObserver(medir); ro.observe($('.barra')); ro.observe($('.nav')); }
     window.addEventListener('resize', medir);
   }
+  // La pantalla de carga viene escrita en index.html y muestra el avance real: cuenta, avisos y
+  // cada cuadro del mapa. Se abre cuando el mapa terminó de dibujarse. Nadie queda encerrado:
+  // a los 5 s se ofrece entrar igual y a los 20 s se abre sola.
+  const carga = {
+    caja: $('#carga'), hecho: 0, cuenta: false, avisos: false, estilo: false, pedidos: new Set(), listos: new Set(), mapaOk: false,
+    pintar() {
+      if (!this.caja) return;
+      const pide = this.conMapa;
+      const cuadros = this.estilo ? this.listos.size / Math.max(8, this.pedidos.size) : 0;
+      let n = 5 + (this.cuenta ? 15 : 0) + (this.avisos || !pide ? 15 : 0);
+      n += pide ? (this.estilo ? 15 : 0) + Math.min(1, cuadros) * 45 : 60;
+      if (this.mapaOk || !pide) n = (this.cuenta && (this.avisos || !pide)) ? 100 : Math.max(n, 80);
+      else n = Math.min(n, 96);
+      this.hecho = Math.max(this.hecho, Math.round(n));
+      const via = $('.carga-via', this.caja);
+      via.setAttribute('aria-valuenow', this.hecho);
+      $('.carga-riel', via).style.transform = 'scaleX(' + this.hecho / 100 + ')';
+      // cada estación se enciende cuando la línea ya llegó a ella, no antes
+      const van = this.hecho;
+      const encender = () => $$('i', via).forEach((el, k) => { if (van >= k * 25) el.classList.add('lista'); });
+      if (sinMovimiento()) encender(); else setTimeout(encender, 250);
+      $('.carga-n', this.caja).textContent = this.hecho + ' %';
+      const paso = this.hecho >= 100 ? 'Listo' : !this.cuenta && !this.estilo ? 'Abriendo tu barrio' : pide && !this.mapaOk ? (this.estilo ? 'Dibujando tus calles' : 'Buscando el mapa') : 'Buscando tu cuadra';
+      const txt = $('.carga-paso', this.caja);
+      if (txt.textContent !== paso) txt.textContent = paso;
+      if (this.hecho >= 100) this.fin?.();
+    },
+    // Llamado al crear el mapa: cuenta cuadros pedidos y dibujados.
+    seguir(mapa) {
+      if (!this.caja) return;
+      const clave = (e) => e.sourceId + '/' + e.tile.tileID.key;
+      const pedir = (e) => { if (e.tile) { this.pedidos.add(clave(e)); this.pintar(); } };
+      const llegar = (e) => { if (e.tile) { this.pedidos.add(clave(e)); this.listos.add(clave(e)); this.pintar(); } };
+      mapa.on('sourcedataloading', pedir);
+      mapa.on('sourcedata', llegar);
+      mapa.once('style.load', () => { this.estilo = true; this.pintar(); });
+      this.soltar = () => { mapa.off('sourcedataloading', pedir); mapa.off('sourcedata', llegar); };
+    },
+    mapaListo() {
+      this.mapaOk = true;
+      this.pintar();
+      // La ubicación puede tardar o estar esperando permiso: con el mapa listo no se hace esperar más.
+      setTimeout(() => { this.avisos = true; this.pintar(); }, 1500);
+    },
+  };
+  async function abrirPuerta() {
+    const caja = carga.caja;
+    if (!caja) return;
+    caja.classList.add('viva');
+    carga.conMapa = estado.vista === 'mapa';
+    const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
+    const listo = new Promise((ok) => { carga.fin = ok; });
+    Promise.allSettled(puente.esperas).then(() => { carga.cuenta = true; carga.pintar(); });
+    puente.oir('avisos', () => { carga.avisos = true; carga.pintar(); });
+    carga.pintar();
+    const igual = $('.carga-igual', caja);
+    const entrar = new Promise((ok) => igual.addEventListener('click', ok, { once: true }));
+    const ofrecer = setTimeout(() => { igual.hidden = false; }, 5000);
+    await Promise.race([Promise.all([listo, dormir(sinMovimiento() ? 400 : 1100)]), entrar, dormir(20000)]);
+    clearTimeout(ofrecer);
+    carga.soltar?.();
+    // Deja ver el «100 %» un instante antes de abrir.
+    if (carga.hecho >= 100) await dormir(sinMovimiento() ? 120 : 420);
+    caja.classList.add('se-va');
+    await dormir(sinMovimiento() ? 240 : 620);
+    caja.remove();
+    carga.caja = null;
+    puente.emitir('listo');
+    // Si la ubicación llegó después que el mapa, el mapa va hacia ella.
+    if (!estado.posicion) ubicar().then((p) => { if (p.fuente === 'gps') { pintarLugar(); centrarMapa(); } });
+  }
   function iniciar() {
     aplicarAjustes();
+    recuperarBorrador();
     $('.marca-quiltro').innerHTML = quiltro('duerme');
     $('.palabra').innerHTML = matrizHtml('SOSpechoso', { fondo: false, rojas: 3 });
     encender($('.palabra'));
@@ -1932,6 +2266,7 @@
     pintarLugar();
     medirBarras();
     hojaArrastrable();
+    abrirPuerta();
   }
   iniciar();
 })();

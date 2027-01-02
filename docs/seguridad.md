@@ -16,7 +16,9 @@
 | Crear miles de teléfonos | 10 rápidos por conexión. Después, prueba de cálculo. Si hay muchas altas en total, la prueba se pide a todos por 15 minutos |
 | Ráfaga de avisos falsos | Se publican, pero dejan de sonar tras 2 por zona de 1 km, 3 por conexión o 40 en todo el servidor. Se recuperan de a poco |
 | El mismo texto muchas veces | Desde la tercera vez en una hora no suena |
-| Confirmar o desmentir en masa | Pesa completo quien está a menos de 3 km, lleva un día y no se equivoca seguido. Todos los demás suman uno. Máximo 2 por conexión |
+| Llenar el mapa sin cuenta | Un aviso por teléfono. Por conexión, 3 seguidos y después uno cada 40 minutos |
+| Llenar el mapa con cuenta | 5 seguidos y después uno cada 20 minutos. Una casilla o un Google permite una sola cuenta, y borrarla no deja abrir otra por 30 días |
+| Confirmar o desmentir en masa | Pesa por nivel (0,5 a 2,0) quien tiene cuenta hace un día, está a menos de 3 km y no se equivoca seguido. Todos los demás suman uno. Máximo 2 por conexión, y nadie decide solo |
 | Ocultar un aviso con denuncias falsas | Mismas reglas de peso. Un aviso muy confirmado necesita más denuncias. Con 3 de cualquier tipo entra a la cola de revisión |
 | Sumarse a un aviso y marcarlo «Ya pasó» | Solo lo puede cerrar por su cuenta quien lo publicó primero |
 | Avisar desde dos ciudades a la vez | Un salto imposible (más de 50 km a más de 300 km/h) no suena |
@@ -31,7 +33,7 @@ Un aviso legítimo nunca se esconde por ser de un teléfono nuevo: lo que se fre
 ## Lo que NO resuelve
 
 - **Un ataque de red masivo (DDoS)** no se detiene dentro de la app. Lo tiene que absorber el proveedor o un proxy delante. No expongas el servidor directo a internet.
-- **Alguien paciente** puede crear teléfonos y esperar un día. Le cuesta más, pero puede. Ahí hace falta moderación humana.
+- **Alguien paciente** puede conseguir varios correos, abrir cuentas y esperar un día. Los topes por conexión lo frenan, pero no lo impiden. Ahí hace falta moderación humana.
 - **La ubicación se puede falsificar.** La app no puede comprobarla.
 - **Las redes móviles comparten direcciones.** Vecinos de la misma compañía pueden chocar con un tope por conexión.
 - **Un atacante puede gastar el cupo de una zona** y retrasar el sonido de avisos reales de teléfonos nuevos. Se siguen viendo, y los de vecinos antiguos tienen un cupo aparte.

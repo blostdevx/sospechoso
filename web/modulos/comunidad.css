@@ -48,10 +48,8 @@
   display: inline-block; margin-left: 4px; padding: 0 7px; border: 1.5px solid var(--tinta); border-radius: 6px;
   font-size: 0.74rem; font-weight: 800; line-height: 1.5; vertical-align: 2px; white-space: nowrap;
 }
-@media (prefers-reduced-motion: no-preference) {
-  .com-hito.nuevo::after { animation: com-parar 420ms var(--ease) both; }
-  .com-hito.nuevo p { animation: com-aparecer 420ms 120ms var(--ease) both; }
-}
+:where(:root[data-mov="pleno"]) .com-hito.nuevo::after { animation: com-parar 420ms var(--ease) both; }
+:where(:root[data-mov="pleno"]) .com-hito.nuevo p { animation: com-aparecer 420ms 120ms var(--ease) both; }
 @keyframes com-parar { from { transform: scale(0.3); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 @keyframes com-aparecer { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 

@@ -479,7 +479,7 @@ pub fn conteos(c: &Connection, ahora: i64) -> rusqlite::Result<Vec<FilaDatos>> {
     let hasta = lunes(ahora);
     let desde = hasta - SEMANAS_PUBLICADAS * SEMANA;
     let mut st = c.prepare_cached(
-        "SELECT id, categoria, lat, lon, creado, actualizado, reporteros, confirmaciones, desmentidos, resuelto, peso
+        "SELECT id, categoria, lat, lon, creado, actualizado, reporteros, confirmaciones, desmentidos, resuelto, peso, favor, contra, firmes_favor, firmes_contra
          FROM incidentes WHERE creado >= ?1 AND creado < ?2",
     )?;
     let filas = st.query_map(params![desde, hasta], |r| {
@@ -495,6 +495,10 @@ pub fn conteos(c: &Connection, ahora: i64) -> rusqlite::Result<Vec<FilaDatos>> {
             desmentidos: r.get(8)?,
             resuelto: r.get::<_, i64>(9)? != 0,
             peso: r.get(10)?,
+            favor: r.get(11)?,
+            contra: r.get(12)?,
+            firmes_favor: r.get(13)?,
+            firmes_contra: r.get(14)?,
         })
     })?;
     // (lunes, fila, columna, familia) -> (avisos, centro de la celda)
@@ -602,7 +606,7 @@ mod pruebas {
     fn insertar(db: &Db, cat: &str, p: Punto, creado: i64, desmentidos: u32) {
         db.con(|c| {
             c.execute(
-                "INSERT INTO incidentes(categoria, lat, lon, creado, actualizado, texto, desmentidos) VALUES (?1, ?2, ?3, ?4, ?4, 'x', ?5)",
+                "INSERT INTO incidentes(categoria, lat, lon, creado, actualizado, texto, desmentidos, contra, firmes_contra) VALUES (?1, ?2, ?3, ?4, ?4, 'x', ?5, ?5, ?5)",
                 params![cat, p.lat, p.lon, creado, desmentidos],
             )
         })

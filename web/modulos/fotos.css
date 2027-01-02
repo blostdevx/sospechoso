@@ -103,9 +103,7 @@ details.fotos-aviso[open] > summary { margin-bottom: 4px; }
 .foto-revisada input:focus-visible { border-radius: 8px; }
 .foto-revisada:has(input:checked) { border-color: var(--tinta); }
 
-@media (prefers-reduced-motion: no-preference) {
-  .foto-mini img[src], .foto-det img[src], .foto-grande img[src] { animation: foto-llega 220ms var(--ease); }
-}
+:where(:root[data-mov="pleno"]) .foto-mini img[src], :where(:root[data-mov="pleno"]) .foto-det img[src], :where(:root[data-mov="pleno"]) .foto-grande img[src] { animation: foto-llega 220ms var(--ease); }
 @keyframes foto-llega { from { opacity: 0; } }
 @media (forced-colors: active) {
   .mira { border-color: CanvasText; outline-color: Canvas; }

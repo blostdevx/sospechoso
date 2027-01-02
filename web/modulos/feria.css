@@ -175,9 +175,7 @@
 .msj.sistema { justify-self: center; max-width: 100%; padding: 4px 8px; border: 0; background: none; color: var(--tinta-2); font-size: 0.9rem; text-align: center; }
 .msj.sistema p { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: center; }
 .msj.sistema svg.ic { width: 18px; height: 18px; }
-@media (prefers-reduced-motion: no-preference) {
-  .chat-msjs .msj:last-child { animation: msj-llega 240ms var(--ease) both; }
-}
+:where(:root[data-mov="pleno"]) .chat-msjs .msj:last-child { animation: msj-llega 240ms var(--ease) both; }
 @keyframes msj-llega { from { opacity: 0; transform: translateY(8px); } }
 .chat-escribir { display: grid; gap: 8px; padding-top: 6px; border-top: 1px solid var(--regla); }
 .chat-rapidas { display: flex; flex-wrap: wrap; gap: 8px; }

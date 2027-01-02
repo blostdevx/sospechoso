@@ -47,11 +47,12 @@ pub fn resumir(semana: &[(Categoria, Estado)], previas: &[u32]) -> Resumen {
         Some(_) => Tendencia::Normal,
     };
 
+    let avisos = if total == 1 { "1 aviso".to_string() } else { format!("{total} avisos") };
     let titular = match (tendencia, normal) {
-        (Tendencia::MasTranquila, Some(n)) => format!("Semana más tranquila que lo normal: {total} avisos (lo normal son {:.0})", n),
-        (Tendencia::MasMovida, Some(n)) => format!("Semana más movida: {total} avisos (lo normal son {:.0})", n),
-        (Tendencia::Normal, Some(n)) => format!("Semana normal: {total} avisos (lo normal son {:.0})", n),
-        _ => format!("{total} avisos esta semana"),
+        (Tendencia::MasTranquila, Some(n)) => format!("Semana más tranquila que lo normal: {avisos} (lo normal son {:.0})", n),
+        (Tendencia::MasMovida, Some(n)) => format!("Semana más movida: {avisos} (lo normal son {:.0})", n),
+        (Tendencia::Normal, Some(n)) => format!("Semana normal: {avisos} (lo normal son {:.0})", n),
+        _ => format!("{avisos} esta semana"),
     };
 
     let mut por_categoria: BTreeMap<Categoria, u32> = BTreeMap::new();

@@ -40,11 +40,17 @@ pub const MAX_BYTES: usize = 2 * 1024 * 1024;
 pub const MAX_POR_AVISO: i64 = 3;
 /// Plazo para sumar fotos desde el propio reporte.
 pub const VENTANA_SEG: i64 = 30 * 60;
-/// Lado mayor de la foto guardada (el teléfono ya la manda así).
-pub const LADO_MAX: u32 = 1600;
+/// Las fotos se guardan en 720p, de lado o de pie (el teléfono ya las manda así).
+pub const LARGO_MAX: u32 = 1280;
+pub const CORTO_MAX: u32 = 720;
+/// Peso buscado: se baja la calidad por pasos hasta que la foto quepa aquí.
+const PESO_BUSCADO: usize = 110 * 1024;
 const LADO_MINI: u32 = 360;
 /// Lo más grande que se acepta decodificar (contra bombas de descompresión).
 const LADO_LEIDO_MAX: u32 = 4096;
+/// Las fotos comparten disco con la base: juntas nunca pasan de esto, en MB
+/// (`SOSPECHOSO_FOTOS_TOPE_MB` lo cambia).
+const TOPE_MB: u64 = 500;
 const RETENCION_SEG: i64 = 30 * 24 * 3600;
 const TRAS_CIERRE_SEG: i64 = 24 * 3600;
 /// Un archivo sin fila en la base se borra pasada esta edad (subida a medias).
@@ -261,8 +267,10 @@ pub fn procesar(bytes: &[u8]) -> Result<Procesada, ErrorApi> {
     if img.width() < 32 || img.height() < 32 {
         return Err(ErrorApi::new(StatusCode::UNPROCESSABLE_ENTITY, "La foto es demasiado chica"));
     }
-    if img.width().max(img.height()) > LADO_MAX {
-        img = img.resize(LADO_MAX, LADO_MAX, FilterType::Triangle);
+    let (largo, corto) = (img.width().max(img.height()), img.width().min(img.height()));
+    if largo > LARGO_MAX || corto > CORTO_MAX {
+        let (w, h) = if img.width() >= img.height() { (LARGO_MAX, CORTO_MAX) } else { (CORTO_MAX, LARGO_MAX) };
+        img = img.resize(w, h, FilterType::Triangle);
     }
     let rgb = img.into_rgb8();
     let (ancho, alto) = rgb.dimensions();
@@ -273,7 +281,32 @@ pub fn procesar(bytes: &[u8]) -> Result<Procesada, ErrorApi> {
     } else {
         rgb.clone()
     };
-    Ok(Procesada { foto: jpeg(&rgb, 82)?, mini: jpeg(&mini, 72)?, ancho, alto })
+    let mut foto = jpeg(&rgb, 74)?;
+    for calidad in [64, 54, 45] {
+        if foto.len() <= PESO_BUSCADO {
+            break;
+        }
+        foto = jpeg(&rgb, calidad)?;
+    }
+    Ok(Procesada { foto, mini: jpeg(&mini, 62)?, ancho, alto })
+}
+
+fn tope_bytes() -> u64 {
+    static TOPE: LazyLock<u64> = LazyLock::new(|| std::env::var("SOSPECHOSO_FOTOS_TOPE_MB").ok().and_then(|v| v.trim().parse().ok()).unwrap_or(TOPE_MB));
+    TOPE.saturating_mul(1024 * 1024)
+}
+
+/// Lo que ocupan los archivos de la carpeta.
+fn ocupado(dir: &Ruta) -> u64 {
+    std::fs::read_dir(dir).map(|d| d.flatten().filter_map(|a| a.metadata().ok()).map(|m| m.len()).sum()).unwrap_or(0)
+}
+
+fn con_espacio(dir: &Ruta, nuevos: usize, tope: u64) -> Result<(), ErrorApi> {
+    if ocupado(dir).saturating_add(nuevos as u64) <= tope {
+        return Ok(());
+    }
+    tracing::error!("fotos: se llegó al tope de espacio; el aviso sale igual, sin foto");
+    Err(ErrorApi::new(StatusCode::INSUFFICIENT_STORAGE, "Por ahora no caben más fotos. Tu aviso ya está publicado, sin la foto."))
 }
 
 fn guardar(dir: &Ruta, clave: &str, p: &Procesada) -> Result<(), ErrorApi> {
@@ -337,6 +370,7 @@ async fn subir(
     let (db, f) = (e.db.clone(), foto.clone());
     bloqueante(move || -> Result<(), ErrorApi> {
         let dir = directorio();
+        con_espacio(dir, lista.foto.len() + lista.mini.len(), tope_bytes())?;
         guardar(dir, &f.id, &lista)?;
         let nueva = Nueva { incidente: id, dispositivo: d, clave: &f.id, alt: &f.alt, ancho: f.ancho, alto: f.alto, creado: t };
         let r = db.con(|c| registrar(c, &nueva));
@@ -533,6 +567,17 @@ mod pruebas {
         assert_eq!(clave_de_archivo("sospechoso.db"), None);
         assert_eq!(clave_de_archivo("../../etc/passwd.jpg"), None);
         assert!(!clave_valida("0123456789ABCDEF0123456789abcdef"));
+    }
+
+    #[test]
+    fn las_fotos_no_llenan_el_disco() {
+        let dir = std::env::temp_dir().join(format!("sosp-tope-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("a.jpg"), [0u8; 900]).unwrap();
+        assert!(con_espacio(&dir, 100, 1000).is_ok());
+        assert_eq!(con_espacio(&dir, 101, 1000).unwrap_err().into_response().status(), StatusCode::INSUFFICIENT_STORAGE);
+        std::fs::remove_dir_all(&dir).unwrap();
+        assert!(con_espacio(&dir, 1, 1000).is_ok());
     }
 
     #[test]

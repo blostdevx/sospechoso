@@ -6,4 +6,4 @@
 .vt-paseo { position: fixed; left: 0; right: 0; bottom: calc(var(--alto-nav, 0px) + 12px); height: 48px; z-index: 5; pointer-events: none; overflow: hidden; border-bottom: 4px dashed var(--tinta-2); }
 .vt-paseo .quiltro { position: absolute; left: 0; bottom: 0; width: 55px; height: 44px; animation: vt-corre 5s linear both; }
 @keyframes vt-corre { from { transform: translateX(-60px); } to { transform: translateX(100vw); } }
-@media (prefers-reduced-motion: reduce) { .vt-paseo { display: none; } }
+:where(:root:not([data-mov="pleno"])) .vt-paseo { display: none; }

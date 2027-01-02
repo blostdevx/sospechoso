@@ -134,9 +134,9 @@ impl Db {
                 let huella = red.huella(incidente);
                 let vale = defensa::vale(c, dispositivo, incidente, huella.as_deref(), ahora)?;
                 let nueva = c.execute(
-                    "INSERT INTO denuncias(incidente_id, dispositivo_id, motivo, creado, vale, red) VALUES (?1, ?2, ?3, ?4, ?5, ?6)
+                    "INSERT INTO denuncias(incidente_id, dispositivo_id, motivo, creado, vale, red, cuenta_id) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)
                      ON CONFLICT(incidente_id, dispositivo_id) DO NOTHING",
-                    params![incidente, dispositivo, motivo.clave(), ahora, vale, huella],
+                    params![incidente, dispositivo, motivo.clave(), ahora, vale, huella, crate::identidad::cuenta_de_dispositivo(c, dispositivo)?],
                 )?;
                 // Si el operador ya lo restauró, solo cuentan las denuncias posteriores (modulos/operador.rs).
                 let pasa = c.execute(

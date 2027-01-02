@@ -428,7 +428,9 @@ mod pruebas {
             .find(|d| d.starts_with("connect-src"))
             .unwrap();
         assert!(
-            connect.split_whitespace().any(|f| f == url),
+            connect
+                .split_whitespace()
+                .any(|f| f == url || (f == "https:" && url.starts_with("https://"))),
             "la CSP no deja conectar a {url}: {connect}"
         );
 

@@ -33,6 +33,14 @@ pub fn puntos(accion: Accion) -> i64 {
     }
 }
 
+/// Lo más que puede contar una sola persona.
+pub const PESO_MAXIMO: f64 = 2.0;
+
+/// Nivel por precisión: subir de nivel suma, equivocarse seguido resta.
+pub fn peso(puntos: i64, h: &Historial) -> f64 {
+    (Nivel::desde_puntos(puntos).peso() * h.reputacion()).clamp(0.5, PESO_MAXIMO)
+}
+
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Historial {
     pub reportes_confirmados: u32,
@@ -45,6 +53,17 @@ pub struct Historial {
 }
 
 impl Historial {
+    /// Junta lo de los teléfonos de una misma cuenta.
+    pub fn sumar(&mut self, o: &Historial) {
+        self.reportes_confirmados += o.reportes_confirmados;
+        self.reportes_descartados += o.reportes_descartados;
+        self.confirmaciones_acertadas += o.confirmaciones_acertadas;
+        self.confirmaciones_erradas += o.confirmaciones_erradas;
+        self.desmentidos_acertados += o.desmentidos_acertados;
+        self.mascotas += o.mascotas;
+        self.arreglos += o.arreglos;
+    }
+
     pub fn registrar(&mut self, accion: Accion) {
         match accion {
             Accion::ReporteConfirmado => self.reportes_confirmados += 1,
@@ -86,6 +105,18 @@ impl Nivel {
             p if p >= 100 => Nivel::VecinoConfiable,
             p if p >= 30 => Nivel::VecinoConocido,
             _ => Nivel::VecinoNuevo,
+        }
+    }
+
+    /// Cuánto cuenta la palabra de una cuenta según su nivel. Una sola persona,
+    /// aunque sea leyenda, nunca basta para confirmar ni descartar un aviso.
+    pub fn peso(self) -> f64 {
+        match self {
+            Nivel::VecinoNuevo => 1.0,
+            Nivel::VecinoConocido => 1.2,
+            Nivel::VecinoConfiable => 1.5,
+            Nivel::VecinoPulento => 1.8,
+            Nivel::LeyendaDelBarrio => PESO_MAXIMO,
         }
     }
 
@@ -155,6 +186,17 @@ pub fn logros(h: &Historial) -> Vec<Logro> {
 #[cfg(test)]
 mod pruebas {
     use super::*;
+
+    #[test]
+    fn el_peso_sube_con_el_nivel_y_tiene_tope() {
+        let limpio = Historial::default();
+        let pesos: Vec<f64> = [0, 30, 100, 250, 600].into_iter().map(|p| peso(p, &limpio)).collect();
+        assert!(pesos.windows(2).all(|w| w[0] < w[1]), "{pesos:?}");
+        let experta = Historial { confirmaciones_acertadas: 200, ..Default::default() };
+        assert_eq!(peso(100_000, &experta), PESO_MAXIMO);
+        let errada = Historial { reportes_descartados: 50, ..Default::default() };
+        assert!(peso(600, &errada) < peso(600, &limpio));
+    }
 
     #[test]
     fn reportar_mucho_no_da_puntos_por_si_solo() {

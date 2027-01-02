@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#F3F4F0" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#101317" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#F1EEE6" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#161513" media="(prefers-color-scheme: dark)">
   <meta name="description" content="Las reglas para usar y publicar en SOSpechoso.">
   <meta name="author" content="Vigoris Tech">
   <title>Términos de uso · SOSpechoso</title>
@@ -13,46 +13,65 @@
   <link rel="stylesheet" href="estilos.css">
   <link rel="stylesheet" href="modulos/vigoris.css">
   <link rel="stylesheet" href="mundo.css">
+  <link rel="stylesheet" href="modulos/acceso.css">
+  <link rel="stylesheet" href="documento.css">
+  <script src="documento.js" defer></script>
 </head>
-<body>
+<body class="hoja-doc">
   <a class="saltar" href="#contenido">Saltar al contenido</a>
-  <div class="doc">
-    <header class="barra">
-      <a class="marca" href="./" aria-label="SOSpechoso, volver a la app">
-        <span class="marca-quiltro" aria-hidden="true"><svg class="quiltro duerme" viewBox="0 0 80 80" aria-hidden="true">
-          <path class="oreja izq" d="M28 28c-8-1-15-9-14-17 1-4 6-4 10 0s7 9 7 14z" fill="#8a5a2b"/>
-          <path class="oreja der" d="M52 28c8-1 15-9 14-17-1-4-6-4-10 0s-7 9-7 14z" fill="#8a5a2b"/>
-          <ellipse cx="40" cy="45" rx="25" ry="23" fill="#d39a5c"/>
-          <ellipse cx="30" cy="41" rx="8.5" ry="7.5" fill="#8a5a2b"/>
-          <ellipse cx="40" cy="55" rx="13" ry="10" fill="#f3dcb8"/>
-          <g class="cerrado" fill="none" stroke="#15181d" stroke-width="2.6" stroke-linecap="round"><path d="M26 42q4 3 8 0"/><path d="M46 42q4 3 8 0"/></g>
-          <ellipse cx="40" cy="51" rx="4.8" ry="3.5" fill="#15181d"/>
-          <path d="M40 54.5V58m-5.5.5q5.5 4 11 0" fill="none" stroke="#15181d" stroke-width="2.2" stroke-linecap="round"/>
-        </svg></span>
-        <span class="palabra"><b>SOS</b>pechoso</span>
-      </a>
-      <a class="btn" href="./"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>Volver</a>
-    </header>
-
+  <header class="barra">
+    <a class="marca" href="./" aria-label="SOSpechoso, volver a la app"><span class="palabra" aria-hidden="true"><svg class="matriz" viewBox="0 0 59 7" aria-hidden="true"><g data-k="0" class="r"><circle cx="0.5" cy="1.5" r="0.42"/><circle cx="0.5" cy="2.5" r="0.42"/><circle cx="0.5" cy="6.5" r="0.42"/></g><g data-k="1" class="r"><circle cx="1.5" cy="0.5" r="0.42"/><circle cx="1.5" cy="3.5" r="0.42"/><circle cx="1.5" cy="6.5" r="0.42"/></g><g data-k="2" class="r"><circle cx="2.5" cy="0.5" r="0.42"/><circle cx="2.5" cy="3.5" r="0.42"/><circle cx="2.5" cy="6.5" r="0.42"/></g><g data-k="3" class="r"><circle cx="3.5" cy="0.5" r="0.42"/><circle cx="3.5" cy="3.5" r="0.42"/><circle cx="3.5" cy="6.5" r="0.42"/></g><g data-k="4" class="r"><circle cx="4.5" cy="0.5" r="0.42"/><circle cx="4.5" cy="4.5" r="0.42"/><circle cx="4.5" cy="5.5" r="0.42"/></g><g data-k="6" class="r"><circle cx="6.5" cy="1.5" r="0.42"/><circle cx="6.5" cy="2.5" r="0.42"/><circle cx="6.5" cy="3.5" r="0.42"/><circle cx="6.5" cy="4.5" r="0.42"/><circle cx="6.5" cy="5.5" r="0.42"/></g><g data-k="7" class="r"><circle cx="7.5" cy="0.5" r="0.42"/><circle cx="7.5" cy="6.5" r="0.42"/></g><g data-k="8" class="r"><circle cx="8.5" cy="0.5" r="0.42"/><circle cx="8.5" cy="6.5" r="0.42"/></g><g data-k="9" class="r"><circle cx="9.5" cy="0.5" r="0.42"/><circle cx="9.5" cy="6.5" r="0.42"/></g><g data-k="10" class="r"><circle cx="10.5" cy="1.5" r="0.42"/><circle cx="10.5" cy="2.5" r="0.42"/><circle cx="10.5" cy="3.5" r="0.42"/><circle cx="10.5" cy="4.5" r="0.42"/><circle cx="10.5" cy="5.5" r="0.42"/></g><g data-k="12" class="r"><circle cx="12.5" cy="1.5" r="0.42"/><circle cx="12.5" cy="2.5" r="0.42"/><circle cx="12.5" cy="6.5" r="0.42"/></g><g data-k="13" class="r"><circle cx="13.5" cy="0.5" r="0.42"/><circle cx="13.5" cy="3.5" r="0.42"/><circle cx="13.5" cy="6.5" r="0.42"/></g><g data-k="14" class="r"><circle cx="14.5" cy="0.5" r="0.42"/><circle cx="14.5" cy="3.5" r="0.42"/><circle cx="14.5" cy="6.5" r="0.42"/></g><g data-k="15" class="r"><circle cx="15.5" cy="0.5" r="0.42"/><circle cx="15.5" cy="3.5" r="0.42"/><circle cx="15.5" cy="6.5" r="0.42"/></g><g data-k="16" class="r"><circle cx="16.5" cy="0.5" r="0.42"/><circle cx="16.5" cy="4.5" r="0.42"/><circle cx="16.5" cy="5.5" r="0.42"/></g><g data-k="18"><circle cx="18.5" cy="0.5" r="0.42"/><circle cx="18.5" cy="1.5" r="0.42"/><circle cx="18.5" cy="2.5" r="0.42"/><circle cx="18.5" cy="3.5" r="0.42"/><circle cx="18.5" cy="4.5" r="0.42"/><circle cx="18.5" cy="5.5" r="0.42"/><circle cx="18.5" cy="6.5" r="0.42"/></g><g data-k="19"><circle cx="19.5" cy="0.5" r="0.42"/><circle cx="19.5" cy="3.5" r="0.42"/></g><g data-k="20"><circle cx="20.5" cy="0.5" r="0.42"/><circle cx="20.5" cy="3.5" r="0.42"/></g><g data-k="21"><circle cx="21.5" cy="0.5" r="0.42"/><circle cx="21.5" cy="3.5" r="0.42"/></g><g data-k="22"><circle cx="22.5" cy="1.5" r="0.42"/><circle cx="22.5" cy="2.5" r="0.42"/></g><g data-k="24"><circle cx="24.5" cy="0.5" r="0.42"/><circle cx="24.5" cy="1.5" r="0.42"/><circle cx="24.5" cy="2.5" r="0.42"/><circle cx="24.5" cy="3.5" r="0.42"/><circle cx="24.5" cy="4.5" r="0.42"/><circle cx="24.5" cy="5.5" r="0.42"/><circle cx="24.5" cy="6.5" r="0.42"/></g><g data-k="25"><circle cx="25.5" cy="0.5" r="0.42"/><circle cx="25.5" cy="3.5" r="0.42"/><circle cx="25.5" cy="6.5" r="0.42"/></g><g data-k="26"><circle cx="26.5" cy="0.5" r="0.42"/><circle cx="26.5" cy="3.5" r="0.42"/><circle cx="26.5" cy="6.5" r="0.42"/></g><g data-k="27"><circle cx="27.5" cy="0.5" r="0.42"/><circle cx="27.5" cy="3.5" r="0.42"/><circle cx="27.5" cy="6.5" r="0.42"/></g><g data-k="28"><circle cx="28.5" cy="0.5" r="0.42"/><circle cx="28.5" cy="6.5" r="0.42"/></g><g data-k="30"><circle cx="30.5" cy="1.5" r="0.42"/><circle cx="30.5" cy="2.5" r="0.42"/><circle cx="30.5" cy="3.5" r="0.42"/><circle cx="30.5" cy="4.5" r="0.42"/><circle cx="30.5" cy="5.5" r="0.42"/></g><g data-k="31"><circle cx="31.5" cy="0.5" r="0.42"/><circle cx="31.5" cy="6.5" r="0.42"/></g><g data-k="32"><circle cx="32.5" cy="0.5" r="0.42"/><circle cx="32.5" cy="6.5" r="0.42"/></g><g data-k="33"><circle cx="33.5" cy="0.5" r="0.42"/><circle cx="33.5" cy="6.5" r="0.42"/></g><g data-k="34"><circle cx="34.5" cy="1.5" r="0.42"/><circle cx="34.5" cy="5.5" r="0.42"/></g><g data-k="36"><circle cx="36.5" cy="0.5" r="0.42"/><circle cx="36.5" cy="1.5" r="0.42"/><circle cx="36.5" cy="2.5" r="0.42"/><circle cx="36.5" cy="3.5" r="0.42"/><circle cx="36.5" cy="4.5" r="0.42"/><circle cx="36.5" cy="5.5" r="0.42"/><circle cx="36.5" cy="6.5" r="0.42"/></g><g data-k="37"><circle cx="37.5" cy="3.5" r="0.42"/></g><g data-k="38"><circle cx="38.5" cy="3.5" r="0.42"/></g><g data-k="39"><circle cx="39.5" cy="3.5" r="0.42"/></g><g data-k="40"><circle cx="40.5" cy="0.5" r="0.42"/><circle cx="40.5" cy="1.5" r="0.42"/><circle cx="40.5" cy="2.5" r="0.42"/><circle cx="40.5" cy="3.5" r="0.42"/><circle cx="40.5" cy="4.5" r="0.42"/><circle cx="40.5" cy="5.5" r="0.42"/><circle cx="40.5" cy="6.5" r="0.42"/></g><g data-k="42"><circle cx="42.5" cy="1.5" r="0.42"/><circle cx="42.5" cy="2.5" r="0.42"/><circle cx="42.5" cy="3.5" r="0.42"/><circle cx="42.5" cy="4.5" r="0.42"/><circle cx="42.5" cy="5.5" r="0.42"/></g><g data-k="43"><circle cx="43.5" cy="0.5" r="0.42"/><circle cx="43.5" cy="6.5" r="0.42"/></g><g data-k="44"><circle cx="44.5" cy="0.5" r="0.42"/><circle cx="44.5" cy="6.5" r="0.42"/></g><g data-k="45"><circle cx="45.5" cy="0.5" r="0.42"/><circle cx="45.5" cy="6.5" r="0.42"/></g><g data-k="46"><circle cx="46.5" cy="1.5" r="0.42"/><circle cx="46.5" cy="2.5" r="0.42"/><circle cx="46.5" cy="3.5" r="0.42"/><circle cx="46.5" cy="4.5" r="0.42"/><circle cx="46.5" cy="5.5" r="0.42"/></g><g data-k="48"><circle cx="48.5" cy="1.5" r="0.42"/><circle cx="48.5" cy="2.5" r="0.42"/><circle cx="48.5" cy="6.5" r="0.42"/></g><g data-k="49"><circle cx="49.5" cy="0.5" r="0.42"/><circle cx="49.5" cy="3.5" r="0.42"/><circle cx="49.5" cy="6.5" r="0.42"/></g><g data-k="50"><circle cx="50.5" cy="0.5" r="0.42"/><circle cx="50.5" cy="3.5" r="0.42"/><circle cx="50.5" cy="6.5" r="0.42"/></g><g data-k="51"><circle cx="51.5" cy="0.5" r="0.42"/><circle cx="51.5" cy="3.5" r="0.42"/><circle cx="51.5" cy="6.5" r="0.42"/></g><g data-k="52"><circle cx="52.5" cy="0.5" r="0.42"/><circle cx="52.5" cy="4.5" r="0.42"/><circle cx="52.5" cy="5.5" r="0.42"/></g><g data-k="54"><circle cx="54.5" cy="1.5" r="0.42"/><circle cx="54.5" cy="2.5" r="0.42"/><circle cx="54.5" cy="3.5" r="0.42"/><circle cx="54.5" cy="4.5" r="0.42"/><circle cx="54.5" cy="5.5" r="0.42"/></g><g data-k="55"><circle cx="55.5" cy="0.5" r="0.42"/><circle cx="55.5" cy="6.5" r="0.42"/></g><g data-k="56"><circle cx="56.5" cy="0.5" r="0.42"/><circle cx="56.5" cy="6.5" r="0.42"/></g><g data-k="57"><circle cx="57.5" cy="0.5" r="0.42"/><circle cx="57.5" cy="6.5" r="0.42"/></g><g data-k="58"><circle cx="58.5" cy="1.5" r="0.42"/><circle cx="58.5" cy="2.5" r="0.42"/><circle cx="58.5" cy="3.5" r="0.42"/><circle cx="58.5" cy="4.5" r="0.42"/><circle cx="58.5" cy="5.5" r="0.42"/></g></svg></span></a>
+    <a class="btn" href="./"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>Volver</a>
+  </header>
+  <div class="doc-tablero">
+    <div class="doc-titulo">
+      <h1><span class="solo-lector">Términos de uso</span><span class="doc-letrero" aria-hidden="true"><svg class="matriz" viewBox="0 0 47 7" aria-hidden="true"><g data-k="0"><circle cx="0.5" cy="0.5" r="0.42"/></g><g data-k="1"><circle cx="1.5" cy="0.5" r="0.42"/></g><g data-k="2"><circle cx="2.5" cy="0.5" r="0.42"/><circle cx="2.5" cy="1.5" r="0.42"/><circle cx="2.5" cy="2.5" r="0.42"/><circle cx="2.5" cy="3.5" r="0.42"/><circle cx="2.5" cy="4.5" r="0.42"/><circle cx="2.5" cy="5.5" r="0.42"/><circle cx="2.5" cy="6.5" r="0.42"/></g><g data-k="3"><circle cx="3.5" cy="0.5" r="0.42"/></g><g data-k="4"><circle cx="4.5" cy="0.5" r="0.42"/></g><g data-k="6"><circle cx="6.5" cy="0.5" r="0.42"/><circle cx="6.5" cy="1.5" r="0.42"/><circle cx="6.5" cy="2.5" r="0.42"/><circle cx="6.5" cy="3.5" r="0.42"/><circle cx="6.5" cy="4.5" r="0.42"/><circle cx="6.5" cy="5.5" r="0.42"/><circle cx="6.5" cy="6.5" r="0.42"/></g><g data-k="7"><circle cx="7.5" cy="0.5" r="0.42"/><circle cx="7.5" cy="3.5" r="0.42"/><circle cx="7.5" cy="6.5" r="0.42"/></g><g data-k="8"><circle cx="8.5" cy="0.5" r="0.42"/><circle cx="8.5" cy="3.5" r="0.42"/><circle cx="8.5" cy="6.5" r="0.42"/></g><g data-k="9"><circle cx="9.5" cy="0.5" r="0.42"/><circle cx="9.5" cy="3.5" r="0.42"/><circle cx="9.5" cy="6.5" r="0.42"/></g><g data-k="10"><circle cx="10.5" cy="0.5" r="0.42"/><circle cx="10.5" cy="6.5" r="0.42"/></g><g data-k="12"><circle cx="12.5" cy="0.5" r="0.42"/><circle cx="12.5" cy="1.5" r="0.42"/><circle cx="12.5" cy="2.5" r="0.42"/><circle cx="12.5" cy="3.5" r="0.42"/><circle cx="12.5" cy="4.5" r="0.42"/><circle cx="12.5" cy="5.5" r="0.42"/><circle cx="12.5" cy="6.5" r="0.42"/></g><g data-k="13"><circle cx="13.5" cy="0.5" r="0.42"/><circle cx="13.5" cy="3.5" r="0.42"/></g><g data-k="14"><circle cx="14.5" cy="0.5" r="0.42"/><circle cx="14.5" cy="3.5" r="0.42"/><circle cx="14.5" cy="4.5" r="0.42"/></g><g data-k="15"><circle cx="15.5" cy="0.5" r="0.42"/><circle cx="15.5" cy="3.5" r="0.42"/><circle cx="15.5" cy="5.5" r="0.42"/></g><g data-k="16"><circle cx="16.5" cy="1.5" r="0.42"/><circle cx="16.5" cy="2.5" r="0.42"/><circle cx="16.5" cy="6.5" r="0.42"/></g><g data-k="18"><circle cx="18.5" cy="0.5" r="0.42"/><circle cx="18.5" cy="1.5" r="0.42"/><circle cx="18.5" cy="2.5" r="0.42"/><circle cx="18.5" cy="3.5" r="0.42"/><circle cx="18.5" cy="4.5" r="0.42"/><circle cx="18.5" cy="5.5" r="0.42"/><circle cx="18.5" cy="6.5" r="0.42"/></g><g data-k="19"><circle cx="19.5" cy="1.5" r="0.42"/></g><g data-k="20"><circle cx="20.5" cy="2.5" r="0.42"/><circle cx="20.5" cy="3.5" r="0.42"/></g><g data-k="21"><circle cx="21.5" cy="1.5" r="0.42"/></g><g data-k="22"><circle cx="22.5" cy="0.5" r="0.42"/><circle cx="22.5" cy="1.5" r="0.42"/><circle cx="22.5" cy="2.5" r="0.42"/><circle cx="22.5" cy="3.5" r="0.42"/><circle cx="22.5" cy="4.5" r="0.42"/><circle cx="22.5" cy="5.5" r="0.42"/><circle cx="22.5" cy="6.5" r="0.42"/></g><g data-k="25"><circle cx="25.5" cy="0.5" r="0.42"/><circle cx="25.5" cy="6.5" r="0.42"/></g><g data-k="26"><circle cx="26.5" cy="0.5" r="0.42"/><circle cx="26.5" cy="1.5" r="0.42"/><circle cx="26.5" cy="2.5" r="0.42"/><circle cx="26.5" cy="3.5" r="0.42"/><circle cx="26.5" cy="4.5" r="0.42"/><circle cx="26.5" cy="5.5" r="0.42"/><circle cx="26.5" cy="6.5" r="0.42"/></g><g data-k="27"><circle cx="27.5" cy="0.5" r="0.42"/><circle cx="27.5" cy="6.5" r="0.42"/></g><g data-k="30"><circle cx="30.5" cy="0.5" r="0.42"/><circle cx="30.5" cy="1.5" r="0.42"/><circle cx="30.5" cy="2.5" r="0.42"/><circle cx="30.5" cy="3.5" r="0.42"/><circle cx="30.5" cy="4.5" r="0.42"/><circle cx="30.5" cy="5.5" r="0.42"/><circle cx="30.5" cy="6.5" r="0.42"/></g><g data-k="31"><circle cx="31.5" cy="2.5" r="0.42"/></g><g data-k="32"><circle cx="32.5" cy="3.5" r="0.42"/></g><g data-k="33"><circle cx="33.5" cy="4.5" r="0.42"/></g><g data-k="34"><circle cx="34.5" cy="0.5" r="0.42"/><circle cx="34.5" cy="1.5" r="0.42"/><circle cx="34.5" cy="2.5" r="0.42"/><circle cx="34.5" cy="3.5" r="0.42"/><circle cx="34.5" cy="4.5" r="0.42"/><circle cx="34.5" cy="5.5" r="0.42"/><circle cx="34.5" cy="6.5" r="0.42"/></g><g data-k="36"><circle cx="36.5" cy="1.5" r="0.42"/><circle cx="36.5" cy="2.5" r="0.42"/><circle cx="36.5" cy="3.5" r="0.42"/><circle cx="36.5" cy="4.5" r="0.42"/><circle cx="36.5" cy="5.5" r="0.42"/></g><g data-k="37"><circle cx="37.5" cy="0.5" r="0.42"/><circle cx="37.5" cy="6.5" r="0.42"/></g><g data-k="38"><circle cx="38.5" cy="0.5" r="0.42"/><circle cx="38.5" cy="6.5" r="0.42"/></g><g data-k="39"><circle cx="39.5" cy="0.5" r="0.42"/><circle cx="39.5" cy="6.5" r="0.42"/></g><g data-k="40"><circle cx="40.5" cy="1.5" r="0.42"/><circle cx="40.5" cy="2.5" r="0.42"/><circle cx="40.5" cy="3.5" r="0.42"/><circle cx="40.5" cy="4.5" r="0.42"/><circle cx="40.5" cy="5.5" r="0.42"/></g><g data-k="42"><circle cx="42.5" cy="1.5" r="0.42"/><circle cx="42.5" cy="2.5" r="0.42"/><circle cx="42.5" cy="6.5" r="0.42"/></g><g data-k="43"><circle cx="43.5" cy="0.5" r="0.42"/><circle cx="43.5" cy="3.5" r="0.42"/><circle cx="43.5" cy="6.5" r="0.42"/></g><g data-k="44"><circle cx="44.5" cy="0.5" r="0.42"/><circle cx="44.5" cy="3.5" r="0.42"/><circle cx="44.5" cy="6.5" r="0.42"/></g><g data-k="45"><circle cx="45.5" cy="0.5" r="0.42"/><circle cx="45.5" cy="3.5" r="0.42"/><circle cx="45.5" cy="6.5" r="0.42"/></g><g data-k="46"><circle cx="46.5" cy="0.5" r="0.42"/><circle cx="46.5" cy="4.5" r="0.42"/><circle cx="46.5" cy="5.5" r="0.42"/></g></svg><svg class="matriz" viewBox="0 0 11 7" aria-hidden="true"><g data-k="50"><circle cx="0.5" cy="0.5" r="0.42"/><circle cx="0.5" cy="1.5" r="0.42"/><circle cx="0.5" cy="2.5" r="0.42"/><circle cx="0.5" cy="3.5" r="0.42"/><circle cx="0.5" cy="4.5" r="0.42"/><circle cx="0.5" cy="5.5" r="0.42"/><circle cx="0.5" cy="6.5" r="0.42"/></g><g data-k="51"><circle cx="1.5" cy="0.5" r="0.42"/><circle cx="1.5" cy="6.5" r="0.42"/></g><g data-k="52"><circle cx="2.5" cy="0.5" r="0.42"/><circle cx="2.5" cy="6.5" r="0.42"/></g><g data-k="53"><circle cx="3.5" cy="0.5" r="0.42"/><circle cx="3.5" cy="6.5" r="0.42"/></g><g data-k="54"><circle cx="4.5" cy="1.5" r="0.42"/><circle cx="4.5" cy="2.5" r="0.42"/><circle cx="4.5" cy="3.5" r="0.42"/><circle cx="4.5" cy="4.5" r="0.42"/><circle cx="4.5" cy="5.5" r="0.42"/></g><g data-k="56"><circle cx="6.5" cy="0.5" r="0.42"/><circle cx="6.5" cy="1.5" r="0.42"/><circle cx="6.5" cy="2.5" r="0.42"/><circle cx="6.5" cy="3.5" r="0.42"/><circle cx="6.5" cy="4.5" r="0.42"/><circle cx="6.5" cy="5.5" r="0.42"/><circle cx="6.5" cy="6.5" r="0.42"/></g><g data-k="57"><circle cx="7.5" cy="0.5" r="0.42"/><circle cx="7.5" cy="3.5" r="0.42"/><circle cx="7.5" cy="6.5" r="0.42"/></g><g data-k="58"><circle cx="8.5" cy="0.5" r="0.42"/><circle cx="8.5" cy="3.5" r="0.42"/><circle cx="8.5" cy="6.5" r="0.42"/></g><g data-k="59"><circle cx="9.5" cy="0.5" r="0.42"/><circle cx="9.5" cy="3.5" r="0.42"/><circle cx="9.5" cy="6.5" r="0.42"/></g><g data-k="60"><circle cx="10.5" cy="0.5" r="0.42"/><circle cx="10.5" cy="6.5" r="0.42"/></g></svg><svg class="matriz" viewBox="0 0 17 7" aria-hidden="true"><g data-k="64"><circle cx="0.5" cy="0.5" r="0.42"/><circle cx="0.5" cy="1.5" r="0.42"/><circle cx="0.5" cy="2.5" r="0.42"/><circle cx="0.5" cy="3.5" r="0.42"/><circle cx="0.5" cy="4.5" r="0.42"/><circle cx="0.5" cy="5.5" r="0.42"/></g><g data-k="65"><circle cx="1.5" cy="6.5" r="0.42"/></g><g data-k="66"><circle cx="2.5" cy="6.5" r="0.42"/></g><g data-k="67"><circle cx="3.5" cy="6.5" r="0.42"/></g><g data-k="68"><circle cx="4.5" cy="0.5" r="0.42"/><circle cx="4.5" cy="1.5" r="0.42"/><circle cx="4.5" cy="2.5" r="0.42"/><circle cx="4.5" cy="3.5" r="0.42"/><circle cx="4.5" cy="4.5" r="0.42"/><circle cx="4.5" cy="5.5" r="0.42"/></g><g data-k="70"><circle cx="6.5" cy="1.5" r="0.42"/><circle cx="6.5" cy="2.5" r="0.42"/><circle cx="6.5" cy="6.5" r="0.42"/></g><g data-k="71"><circle cx="7.5" cy="0.5" r="0.42"/><circle cx="7.5" cy="3.5" r="0.42"/><circle cx="7.5" cy="6.5" r="0.42"/></g><g data-k="72"><circle cx="8.5" cy="0.5" r="0.42"/><circle cx="8.5" cy="3.5" r="0.42"/><circle cx="8.5" cy="6.5" r="0.42"/></g><g data-k="73"><circle cx="9.5" cy="0.5" r="0.42"/><circle cx="9.5" cy="3.5" r="0.42"/><circle cx="9.5" cy="6.5" r="0.42"/></g><g data-k="74"><circle cx="10.5" cy="0.5" r="0.42"/><circle cx="10.5" cy="4.5" r="0.42"/><circle cx="10.5" cy="5.5" r="0.42"/></g><g data-k="76"><circle cx="12.5" cy="1.5" r="0.42"/><circle cx="12.5" cy="2.5" r="0.42"/><circle cx="12.5" cy="3.5" r="0.42"/><circle cx="12.5" cy="4.5" r="0.42"/><circle cx="12.5" cy="5.5" r="0.42"/></g><g data-k="77"><circle cx="13.5" cy="0.5" r="0.42"/><circle cx="13.5" cy="6.5" r="0.42"/></g><g data-k="78"><circle cx="14.5" cy="0.5" r="0.42"/><circle cx="14.5" cy="6.5" r="0.42"/></g><g data-k="79"><circle cx="15.5" cy="0.5" r="0.42"/><circle cx="15.5" cy="6.5" r="0.42"/></g><g data-k="80"><circle cx="16.5" cy="1.5" r="0.42"/><circle cx="16.5" cy="2.5" r="0.42"/><circle cx="16.5" cy="3.5" r="0.42"/><circle cx="16.5" cy="4.5" r="0.42"/><circle cx="16.5" cy="5.5" r="0.42"/></g></svg></span></h1>
+      <svg class="quiltro atento" viewBox="0 0 20 16" shape-rendering="crispEdges" aria-hidden="true"><g class="oreja izq"><path fill="#161514" d="M1 4h2v1h-2zM0 5h1v1h-1zM0 6h1v1h-1zM0 7h1v1h-1zM0 8h1v1h-1zM0 9h1v1h-1zM1 10h1v1h-1zM2 11h1v1h-1z"/><path fill="#8a5a2b" d="M1 5h2v1h-2zM1 6h2v1h-2zM1 7h2v1h-2zM1 8h2v1h-2zM1 9h2v1h-2zM2 10h1v1h-1z"/></g><g class="oreja der"><path fill="#161514" d="M13 4h2v1h-2zM15 5h1v1h-1zM15 6h1v1h-1zM15 7h1v1h-1zM15 8h1v1h-1zM15 9h1v1h-1zM14 10h1v1h-1zM13 11h1v1h-1z"/><path fill="#8a5a2b" d="M13 5h2v1h-2zM13 6h2v1h-2zM13 7h2v1h-2zM13 8h2v1h-2zM13 9h2v1h-2zM13 10h1v1h-1z"/></g><g class="cara"><path fill="#161514" d="M4 2h8v1h-8zM3 3h1v1h-1zM12 3h1v1h-1zM3 4h1v1h-1zM12 4h1v1h-1zM3 5h1v1h-1zM12 5h1v1h-1zM3 6h1v1h-1zM12 6h1v1h-1zM3 7h1v1h-1zM12 7h1v1h-1zM3 8h1v1h-1zM12 8h1v1h-1zM3 9h1v1h-1zM12 9h1v1h-1zM3 10h1v1h-1zM7 10h2v1h-2zM12 10h1v1h-1zM3 11h1v1h-1zM12 11h1v1h-1zM3 12h1v1h-1zM7 12h2v1h-2zM12 12h1v1h-1zM3 13h1v1h-1zM6 13h1v1h-1zM9 13h1v1h-1zM12 13h1v1h-1zM4 14h1v1h-1zM11 14h1v1h-1zM5 15h6v1h-6z"/><path fill="#d39a5c" d="M4 3h8v1h-8zM4 4h8v1h-8zM7 5h5v1h-5zM7 6h5v1h-5zM7 7h5v1h-5zM7 8h5v1h-5zM4 9h3v1h-3zM9 9h3v1h-3zM4 10h2v1h-2zM10 10h2v1h-2zM4 11h2v1h-2zM10 11h2v1h-2zM4 12h1v1h-1zM11 12h1v1h-1zM4 13h1v1h-1zM11 13h1v1h-1z"/><path fill="#8a5a2b" d="M4 5h3v1h-3zM4 6h3v1h-3zM4 7h3v1h-3zM4 8h3v1h-3z"/><path fill="#f3dcb8" d="M7 9h2v1h-2zM6 10h1v1h-1zM9 10h1v1h-1zM6 11h4v1h-4zM5 12h2v1h-2zM9 12h2v1h-2zM5 13h1v1h-1zM7 13h2v1h-2zM10 13h1v1h-1zM5 14h6v1h-6z"/></g><g class="abierto"><path fill="#161514" d="M5 6h1v2h-1z"/><path fill="#161514" d="M10 6h1v2h-1z"/></g></svg>
+    </div>
+    <dl class="doc-ficha">
+      <div><dt>Versión</dt><dd>21 de diciembre de 2026</dd></div>
+      <div><dt>Operador</dt><dd>Vigoris Tech</dd></div>
+      <div><dt>Contacto</dt><dd><a href="mailto:contacto@vigoris.tech">contacto@vigoris.tech</a></dd></div>
+      <div><dt>Para publicar</dt><dd>18 años o más</dd></div>
+    </dl>
+  </div>
+  <div class="doc-cuerpo">
+    <nav class="doc-indice" aria-label="Contenido">
+      <details open><summary>Contenido</summary><ol>
+        <li><a href="#que-es">Qué es SOSpechoso</a></li>
+        <li><a href="#quien">Quién responde</a></li>
+        <li><a href="#reglas">Las reglas de la cuadra</a></li>
+        <li><a href="#prohibido">Qué no se puede publicar</a></li>
+        <li><a href="#moderacion">Cómo se cuida lo que se publica</a></li>
+        <li><a href="#cuentas">Cuenta, niveles y cargos</a></li>
+        <li><a href="#dinero">Gratis, y sin trato especial por donar</a></li>
+        <li><a href="#publicas">Lo que publicas</a></li>
+        <li><a href="#autoridades">Autoridades</a></li>
+        <li><a href="#codigo">Código abierto</a></li>
+        <li><a href="#cambios">Cambios y ley aplicable</a></li>
+      </ol></details>
+    </nav>
     <main id="contenido" class="documento" tabindex="-1">
-      <header>
-        <h1>Términos de uso</h1>
-        <p class="suave">Versión del 20 de diciembre de 2026.</p>
-      </header>
-      <div class="franja-aviso" role="note"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/></svg><p><b>Borrador por revisar con un abogado.</b> SOSpechoso es software libre y cada servidor lo opera alguien distinto. Quien opere este servidor debe completar lo marcado entre corchetes, revisarlo con un abogado y recién ahí publicarlo como definitivo.</p></div>
-
+      <section class="doc-corto" aria-labelledby="corto">
+        <h2 id="corto">En corto</h2>
+        <ul>
+          <li><b>La app no llama por ti.</b> En peligro, llama al <a href="tel:133">133</a>, <a href="tel:131">131</a> o <a href="tel:132">132</a>.</li>
+          <li><b>Cuenta qué pasa, no cómo es alguien.</b> Nada de rasgos, nacionalidad, nombres ni funas.</li>
+          <li><b>Sin cuenta, un solo aviso.</b> Con cuenta sigues avisando y tu palabra pesa según tu nivel.</li>
+          <li><b>Respondes por lo que publicas.</b> Lo que no cumpla estas reglas se oculta o se borra.</li>
+        </ul>
+      </section>
       <section aria-labelledby="que-es">
         <h2 id="que-es">Qué es SOSpechoso</h2>
         <p>Una app vecinal, gratuita y de código abierto para avisar lo que pasa en la cuadra. Sospechamos de situaciones, no de personas.</p>
         <p><b>Ojo: la app no reemplaza a los servicios de emergencia.</b> SOSpechoso no pertenece a Carabineros, la PDI, Bomberos, el SAMU ni a ningún municipio, y nadie revisa los avisos en tiempo real. Si hay peligro, llama al <a href="tel:133">133</a>, al <a href="tel:131">131</a> o al <a href="tel:132">132</a>.</p>
       </section>
-
       <section aria-labelledby="quien">
         <h2 id="quien">Quién responde</h2>
-        <p>Cada servidor de SOSpechoso lo opera una persona u organización, que responde por él y por estos términos. Contacto del operador: <span class="marcador">[correo de contacto del operador]</span></p>
-        <p>Para publicar debes tener al menos <span class="marcador">[edad mínima por definir]</span> años.</p>
+        <p>Este servidor lo opera <b>Vigoris Tech</b>, que responde por él y por estos términos. Escríbenos a <a href="mailto:contacto@vigoris.tech">contacto@vigoris.tech</a>.</p>
+        <p>SOSpechoso es software libre y otras personas pueden instalar su propio servidor. Si usas uno distinto a este, responde quien lo opere.</p>
+        <p>Para publicar debes tener al menos <b>18 años</b>.</p>
       </section>
-
       <section aria-labelledby="reglas">
         <h2 id="reglas">Las reglas de la cuadra</h2>
         <p>Antes de publicar por primera vez, la app te pide aceptarlas.</p>
@@ -60,11 +79,10 @@
           <li><b>Conductas, no personas.</b><span>Cuenta qué pasa, no cómo es alguien: nada de rasgos, ropa, piel ni nacionalidad.</span></li>
           <li><b>Nada de funas ni justicia por mano propia.</b><span>No publiques para exponer, amenazar ni llamar a castigar a nadie.</span></li>
           <li><b>En peligro, primero el 133.</b><span>La app no reemplaza a Carabineros, al SAMU ni a Bomberos.</span></li>
-          <li><b>Ubicación aproximada y datos mínimos.</b><span>Tu ubicación llega redondeada a unos 100 m. No te pedimos nombre, correo ni teléfono.</span></li>
+          <li><b>Ubicación aproximada y datos mínimos.</b><span>Tu ubicación llega redondeada a unos 100 m. No guardamos tu nombre, tu correo ni tu número de celular.</span></li>
           <li><b>Puedes borrar todo cuando quieras.</b><span>En Yo, con Borrar mis datos.</span></li>
         </ol>
       </section>
-
       <section aria-labelledby="prohibido">
         <h2 id="prohibido">Qué no se puede publicar</h2>
         <ul>
@@ -76,23 +94,22 @@
           <li>Cualquier dato de niñas, niños o adolescentes.</li>
           <li>Avisos falsos a propósito, cadenas y rumores.</li>
           <li>Usar bots, muchos teléfonos o cuentas falsas, o ponerse de acuerdo para confirmar, desmentir o denunciar en masa.</li>
-        <li>Fingir la ubicación, atacar el servidor o saltarse sus límites. Si encuentras una falla de seguridad, cuéntasela al operador en privado.</li>
+        <li>Fingir la ubicación, atacar el servidor o saltarse sus límites. Si encuentras una falla de seguridad, cuéntanosla en privado a <a href="mailto:contacto@vigoris.tech">contacto@vigoris.tech</a>.</li>
         <li>Publicidad o mensajes que no tengan que ver con la cuadra.</li>
         </ul>
         <p>Acusar a alguien sin pruebas o exponer su vida privada puede ser delito en Chile, además de dañar a gente inocente.</p>
       </section>
-
       <section aria-labelledby="moderacion">
         <h2 id="moderacion">Cómo se cuida lo que se publica</h2>
         <dl class="lista-datos">
           <div><dt>Antes de publicar</dt>
             <dd>Un filtro con reglas fijas (sin IA) revisa el texto: frena rasgos físicos, nacionalidad, insultos y datos personales, y te explica por qué.</dd></div>
           <div><dt>Los vecinos</dt>
-            <dd>Confirman o desmienten. Lo que nadie confirma caduca solo, y lo que varios desmienten queda como falsa alarma. Pesa completo el voto de quien está cerca, lleva al menos un día en la app y no se equivoca seguido. Todos los demás votos juntos valen por uno, y desde una misma conexión cuentan hasta dos teléfonos.</dd></div>
+            <dd>Confirman o desmienten. Lo que nadie confirma caduca solo, y lo que varios desmienten queda como falsa alarma. Pesa el voto de quien está cerca, tiene cuenta hace al menos un día y no se equivoca seguido; mientras más alto su nivel, más pesa. Todos los demás juntos valen por uno, aunque sean miles, y desde una misma conexión cuentan hasta dos teléfonos. Nadie confirma ni descarta un aviso por su cuenta.</dd></div>
         <div><dt>Avisos de teléfonos nuevos</dt>
         <dd>Se publican al tiro. Pero si llegan muchos juntos, no hacen sonar los teléfonos hasta que otro vecino los confirme. Así un ataque no puede asustar a todo el barrio. Si no son urgentes, siempre esperan esa confirmación para sonar.</dd></div>
           <div><dt>Denuncias</dt>
-            <dd>Cualquier vecino puede denunciar un aviso desde el botón de más opciones. Con 3 denuncias que pesen completo, el aviso se oculta para todos y queda en revisión; si muchos vecinos lo confirmaron, hacen falta otras tantas. Las denuncias de teléfonos nuevos valen todas juntas por una, pero al llegar a 3 una persona las revisa igual. Solo el equipo de moderación puede volver a mostrar un aviso oculto. Quien lo publicó ve el motivo y puede apelar.</dd></div>
+            <dd>Cualquier vecino puede denunciar un aviso desde el botón de más opciones. Cuando se juntan 3 denuncias de cuentas con historia, el aviso se oculta para todos y queda en revisión; si muchos vecinos lo confirmaron, hacen falta otras tantas. Las denuncias de teléfonos sin cuenta o recién llegados valen todas juntas por una, pero al llegar a 3 una persona las revisa igual. Solo el equipo de moderación puede volver a mostrar un aviso oculto. Quien lo publicó ve el motivo y puede apelar.</dd></div>
           <div><dt>Bloqueos</dt>
             <dd>Desde el mismo botón puedes dejar de ver los avisos de quien publicó un aviso. Esa persona no se entera.</dd></div>
           <div><dt>El operador</dt>
@@ -100,43 +117,49 @@
         </dl>
         <p>Nadie ve quién denunció un aviso ni a quién bloqueaste.</p>
       </section>
-
       <section aria-labelledby="cuentas">
-      <h2 id="cuentas">Cuentas y cargos</h2>
-      <p>La cuenta es opcional. Si creas una, cuida tu contraseña y guarda tus códigos de recuperación: como no tenemos tu correo ni tu teléfono, <b>si pierdes todo, nadie puede devolverte la cuenta</b>.</p>
-      <p>Quienes moderan o administran usan verificación en dos pasos, no pueden decidir sobre sus propios avisos y dejan registro de lo que hacen. Los cargos más delicados requieren que otra persona los apruebe.</p>
-    </section>
-
-    <section aria-labelledby="dinero">
-      <h2 id="dinero">Gratis, y sin trato especial por donar</h2>
-      <p>La app es gratuita. Si este servidor recibe donaciones, no compran avisos destacados, datos ni decisiones de moderación.</p>
-    </section>
-
-    <section aria-labelledby="publicas">
+        <h2 id="cuentas">Cuenta, niveles y cargos</h2>
+        <p>Sin cuenta puedes mirar todo, usar SOS y publicar <b>un aviso</b>. Para seguir publicando necesitas una cuenta, y es gratis.</p>
+        <p>Se crea con Google o con un código que llega a tu correo. Usa una sola cuenta por persona: abrir varias para inflar avisos o votos es motivo de cierre. No aceptamos correos desechables. No guardamos tu correo, solo una huella que no permite leerlo.</p>
+        <p>Entras siempre con el mismo Google o el mismo correo con que la creaste: si usas otro, se abre una cuenta distinta. Como no guardamos tu correo ni tu número, <b>si pierdes el acceso a ellos y no tienes una passkey ni códigos de recuperación, nadie puede devolverte la cuenta</b>.</p>
+        <h3>Cómo se sube de nivel</h3>
+        <div class="tabla-niveles" tabindex="0" role="region" aria-label="Tabla de niveles"><table><thead><tr><th scope="col">Nivel</th><th scope="col">Puntos</th><th scope="col">Tu voto pesa</th></tr></thead><tbody>
+          <tr><th scope="row">Vecino nuevo</th><td>0</td><td>1,0</td></tr>
+          <tr><th scope="row">Vecino conocido</th><td>30</td><td>1,2</td></tr>
+          <tr><th scope="row">Vecino confiable</th><td>100</td><td>1,5</td></tr>
+          <tr><th scope="row">Vecino pulento</th><td>250</td><td>1,8</td></tr>
+          <tr><th scope="row">Leyenda del barrio</th><td>600</td><td>2,0</td></tr>
+        </tbody></table></div>
+        <p>Los puntos vienen de acertar: 10 cuando los vecinos confirman tu aviso, 5 por confirmar algo cierto, 8 por detectar una falsa alarma, 20 por una mascota reencontrada, 6 por un arreglo verificado y 3 por tu primer aviso. Comentar o recibir gracias no da puntos. Equivocarse no resta puntos, pero hacerlo seguido baja el peso de tu voto. Los puntos no son dinero ni se pueden vender o traspasar.</p>
+        <h3>Quienes moderan</h3>
+        <p>Usan verificación en dos pasos, no pueden decidir sobre sus propios avisos y dejan registro de lo que hacen. Los cargos más delicados requieren que otra persona los apruebe.</p>
+      </section>
+      <section aria-labelledby="dinero">
+        <h2 id="dinero">Gratis, y sin trato especial por donar</h2>
+        <p>La app es gratuita. Las donaciones ayudan a pagar el servidor. No compran niveles, avisos destacados, datos ni decisiones de moderación.</p>
+      </section>
+      <section aria-labelledby="publicas">
         <h2 id="publicas">Lo que publicas</h2>
         <p>Respondes por lo que publicas. Al publicar, permites que tu aviso se muestre sin tu nombre a los vecinos cercanos y que se cuente en el resumen semanal del barrio, que no muestra autores.</p>
       </section>
-
       <section aria-labelledby="autoridades">
         <h2 id="autoridades">Autoridades</h2>
         <p>El operador entrega datos a una autoridad solo cuando la ley chilena lo obliga. Como guardamos muy poco, hay poco que entregar: ni nombres, ni teléfonos, ni ubicaciones exactas. El detalle está en la <a href="privacidad.html">política de privacidad</a>.</p>
       </section>
-
       <section aria-labelledby="codigo">
         <h2 id="codigo">Código abierto</h2>
         <p>El <a href="https://github.com/blostdevx/sospechoso" rel="noopener">código de SOSpechoso</a> es libre bajo la licencia AGPL-3.0. Puedes revisarlo, mejorarlo o instalar tu propio servidor; si lo ofreces a otras personas, también debes compartir tus cambios.</p>
       </section>
-
       <section aria-labelledby="cambios">
         <h2 id="cambios">Cambios y ley aplicable</h2>
-        <p>Si estos términos cambian en algo importante, la app te pedirá aceptarlos de nuevo antes de publicar. Se rigen por las leyes de Chile. Dudas o reclamos: <span class="marcador">[correo de contacto del operador]</span></p>
+        <p>Si estos términos cambian en algo importante, la app te pedirá aceptarlos de nuevo antes de publicar. Se rigen por las leyes de Chile. Dudas o reclamos: <a href="mailto:contacto@vigoris.tech">contacto@vigoris.tech</a>.</p>
       </section>
     </main>
-    <footer class="pie-doc">
-      <p>SOSpechoso es software libre (AGPL-3.0). Sospechamos de situaciones, no de personas.</p>
-      <p><a href="privacidad.html">Política de privacidad</a> · <a href="./">Volver a la app</a></p>
-      <p class="firma-vt">Software mantenido por la comunidad. Hecho con cariño en Chile por <a href="https://vigoris.tech" rel="noopener">Vigoris Tech</a></p>
-    </footer>
   </div>
+  <footer class="pie-doc">
+    <p>SOSpechoso es software libre (AGPL-3.0). Sospechamos de situaciones, no de personas.</p>
+    <p><a href="privacidad.html">Política de privacidad</a> · <a href="./">Volver a la app</a></p>
+    <p class="firma-vt">Software mantenido por la comunidad. Hecho con cariño en Chile por <a href="https://vigoris.tech" rel="noopener">Vigoris Tech</a></p>
+  </footer>
 </body>
 </html>

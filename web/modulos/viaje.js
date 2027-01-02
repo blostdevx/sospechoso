@@ -70,8 +70,8 @@
     if (el) el.textContent = texto;
   }
   // Ubicación fresca del GPS (nunca la de ejemplo ni una de hace rato).
-  async function ubicacionActual() {
-    const p = await s.ubicar({ forzar: true }).catch(() => null);
+  async function ubicacionActual(alMejorar) {
+    const p = await s.ubicar({ forzar: true, emergencia: true, alMejorar }).catch(() => null);
     return p && p.fuente === 'gps' && Date.now() - (p.t || 0) < 10 * 60e3 ? p : null;
   }
   function registrarMio(inc) {
@@ -86,7 +86,7 @@
   async function publicarUrgente(categoria, texto, boton, idEstado) {
     cargando(boton, true);
     decir(idEstado, 'Buscando tu ubicación…');
-    const p = await ubicacionActual();
+    const p = await ubicacionActual((x) => decir(idEstado, 'Afinando tu ubicación… ' + s.margenTxt(x)));
     if (!p) {
       cargando(boton, false);
       decir(idEstado, 'No pudimos leer tu ubicación. Activa la ubicación del teléfono y toca otra vez. Llamar funciona igual.');
@@ -105,6 +105,15 @@
         return null;
       }
       cargando(boton, false);
+      if (e.datos?.detalle?.codigo === 'cuenta_requerida') {
+        // Se guarda y sale sola apenas entre a su cuenta; mientras, lo urgente es llamar.
+        estado.pendientes.push({ cuerpo, t: Date.now(), cuenta: true });
+        guardado.escribir('pendientes', estado.pendientes);
+        const num = (s.CAT[categoria]?.numeros || ['133'])[0];
+        hoja('<header>' + titulo('Llama ahora al ' + num) + cerrar + '</header><div class="llamadas">' + s.llamadaHtml(num, 'principal') + '</div>' +
+          '<p>' + s.esc(e.datos.detalle.motivo === 'red' ? e.message : 'Ya usaste tu aviso sin cuenta.') + ' Este queda guardado 30 minutos: si entras antes, se publica solo.</p>' + (s.cajaCuenta?.({ sinTitulo: true }) || ''));
+        return undefined;
+      }
       const h = e.datos?.detalle?.hallazgos?.find((x) => x.gravedad === 'bloqueo');
       decir(idEstado, e.estado === 422 && h ? 'Revisa los datos del auto: ' + h.consejo : e.estado === 429 ? 'Ya publicaste varias alertas seguidas. Si hay peligro, llama al 133.' : e.message);
       return undefined;
@@ -233,7 +242,7 @@
     const propio = guardado.leer('servidor', '');
     if (propio) return propio.replace(/\/+$/, '');
     if (!s.enTauri && /^https?:$/.test(location.protocol)) return location.origin + location.pathname.replace(/\/[^/]*$/, '');
-    return 'http://10.0.2.2:8080';
+    return 'https://sospechoso.vigoris.tech';
   }
   const enlace = () => baseWeb() + '/viaje.html#' + viaje.id + '.' + viaje.clave;
   const otroOrigen = () => s.enTauri || !!guardado.leer('servidor', '');

@@ -8,7 +8,7 @@
   const TOQUE_MS = 450;
   const ALERTA_SEG = 30 * 60;
   const RUTA = /^(grupos|unirse)(?:\/([A-Za-z0-9-]{1,24}))?$/;
-  const sinMovimiento = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const sinMovimiento = () => document.documentElement.dataset.mov !== 'pleno';
 
   const g = {
     lista: guardado.leer('grupos', []),   // [{ id, nombre }]: para saber si conectarse sin preguntar al servidor
@@ -49,7 +49,7 @@
     const propio = guardado.leer('servidor', '');
     if (propio) return propio.replace(/\/+$/, '');
     if (!s.enTauri && /^https?:$/.test(location.protocol)) return '';
-    return 'http://10.0.2.2:8080';
+    return 'https://sospechoso.vigoris.tech';
   }
   function enlace(codigo) {
     const propio = guardado.leer('servidor', '');
@@ -93,7 +93,7 @@
 
   function marcarNav() {
     const [, , ir] = origen();
-    $$('.nav a').forEach((a) => (a.dataset.ir === ir ? a.setAttribute('aria-current', 'true') : null));
+    window.SOSP.marcarNav(ir);
   }
   function volverHtml(href, texto) {
     return `<a class="g-volver" href="${href}">${ic('i-vuelve')}<span>${texto}</span></a>`;

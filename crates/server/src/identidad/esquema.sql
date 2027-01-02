@@ -19,6 +19,13 @@ CREATE TABLE IF NOT EXISTS cuenta_dispositivos(
   vinculado INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS cuenta_dispositivos_cuenta ON cuenta_dispositivos(cuenta_id);
+-- Google o correo: solo huellas (HMAC con la clave maestra), nunca el dato.
+CREATE TABLE IF NOT EXISTS cuenta_externa(
+  cuenta_id INTEGER PRIMARY KEY REFERENCES cuentas(id) ON DELETE CASCADE,
+  via TEXT NOT NULL CHECK (via IN ('google', 'correo')),
+  huella TEXT NOT NULL UNIQUE
+);
+CREATE TABLE IF NOT EXISTS externa_reposo(huella TEXT PRIMARY KEY, hasta INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS cuenta_passkeys(
   id INTEGER PRIMARY KEY,
   cuenta_id INTEGER NOT NULL REFERENCES cuentas(id) ON DELETE CASCADE,

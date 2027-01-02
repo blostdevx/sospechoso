@@ -56,7 +56,7 @@
   }
 
   // ---------- utilidades ----------
-  const sinMovimiento = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const sinMovimiento = () => document.documentElement.dataset.mov !== 'pleno';
   const temaOscuro = matchMedia('(prefers-color-scheme: dark)');
   const nf = (n, d = 0) => Number(n).toLocaleString('es-CL', { maximumFractionDigits: d });
   const radioTxt = (r) => s.radioTxt(r);
@@ -99,7 +99,7 @@
     const propio = guardado.leer('servidor', '');
     if (propio) return propio.replace(/\/+$/, '');
     if (!s.enTauri && /^https?:$/.test(location.protocol)) return '';
-    return 'http://10.0.2.2:8080';
+    return 'https://sospechoso.vigoris.tech';
   }
   const listaAvisos = () => (Array.isArray(ultimosAvisos) ? ultimosAvisos : s.estado.avisos || []);
   let ultimosAvisos = null;
@@ -780,6 +780,7 @@
     s.tostada(titulo + ': ' + (inc.etiqueta || 'Sin confirmar'));
     if (!sinMovimiento()) navigator.vibrate?.(inc.urgente ? [180, 90, 180] : 60);
     s.notificar(titulo, cuerpo);
+    s.emitir('alerta', { titulo, cuerpo, urgente: !!inc.urgente });
     s.estado.notificados[inc.id] = { t: Date.now(), nombre: inc.nombre };
     guardado.escribir('notificados', s.estado.notificados);
   }
@@ -792,7 +793,7 @@
   function textoAjuste(b = s.estado.borrador) {
     if (!b.lugar) return 'Donde estás ahora.';
     const yo = s.estado.posicion;
-    if (!yo) return 'En el punto que elegiste.';
+    if (!yo || yo.fuente !== 'gps') return 'En el punto que elegiste.';
     const d = metros(yo, b.lugar);
     return 'A ' + nf(Math.max(10, Math.round(d / 10) * 10)) + ' m de ti, ' + s.rumbo(rumboDe(yo, b.lugar)) + '.';
   }
@@ -804,50 +805,102 @@
       '<button class="btn" type="button" data-accion="mapa-ajustar">' + ic('i-pin') + 'Ajustar el lugar</button></div>');
   });
   function limitarAjuste(p) {
+    if (!ajuste.tope) return p;
     const d = metros(ajuste.base, p);
-    ajuste.topado = d > AJUSTE_MAX_M + 0.5;
-    return ajuste.topado ? mover(ajuste.base, AJUSTE_MAX_M, rumboDe(ajuste.base, p)) : p;
+    ajuste.topado = d > ajuste.tope + 0.5;
+    return ajuste.topado ? mover(ajuste.base, ajuste.tope, rumboDe(ajuste.base, p)) : p;
   }
   function estadoAjuste() {
     const caja = $('#ajuste-estado');
     if (!caja || !ajuste) return;
     const d = metros(ajuste.base, ajuste.punto);
+    if (ajuste.ejemplo) {
+      caja.textContent = d < 15 ? 'No pudimos leer tu ubicación. Acerca el mapa y toca el lugar.' : 'Punto marcado. Muévelo si no quedó bien.';
+      return;
+    }
+    if (ajuste.yo) {
+      caja.textContent = d < 15 ? 'Aquí te ve el teléfono. Mueve el punto si estás en otra parte.' : 'A ' + nf(Math.round(d / 10) * 10) + ' m de lo que dijo el teléfono.';
+      return;
+    }
     caja.textContent = (d < 15 ? 'Justo donde estás.' : 'A ' + nf(Math.round(d / 10) * 10) + ' m de ti, ' + s.rumbo(rumboDe(ajuste.base, ajuste.punto)) + '.') +
-      (ajuste.topado ? ' No puede quedar a más de 300 m.' : '') + (ajuste.ejemplo ? ' No pudimos leer tu ubicación: partimos de la de ejemplo.' : '');
+      (ajuste.topado ? ' No puede quedar a más de ' + nf(ajuste.tope) + ' m.' : '');
   }
   function moverPinAjuste(p) {
     ajuste.punto = limitarAjuste(p);
     pinAjuste?.setLngLat(lngLat(ajuste.punto));
     estadoAjuste();
   }
-  async function abrirAjuste() {
+  // yo: marca dónde estás tú, no dónde pasa el aviso.
+  // En un computador, mover el punto a mano pide cuenta. Al volver con ella, se retoma solo.
+  const MARCAR = 'sosp.marcarAlVolver';
+  function pedirCuentaParaMarcar({ aviso = false } = {}) {
+    if (aviso) s.guardarBorrador(); else try { sessionStorage.setItem(MARCAR, '1'); } catch { /* sin sesión */ }
+    hoja = null;
+    s.abrirHoja('<header><h2 id="hoja-titulo" tabindex="-1" data-primero>Marca tu punto con tu cuenta</h2><button class="btn icono" type="button" data-cerrar aria-label="Cerrar">' + ic('i-x') + '</button></header>' +
+      '<p>' + (s.enMano() ? 'Sin GPS no podemos saber si estás cerca.' : 'Un computador no tiene GPS, así que no puede probar dónde estás.') + ' Pedimos cuenta para que nadie se haga pasar por vecino de otra cuadra.</p>' +
+      '<p class="suave">' + (s.enMano() ? 'O activa la ubicación del teléfono y vuelve a intentar: así no hace falta.' : 'En el teléfono no hace falta: ahí te ubica el GPS.') + '</p>' + (s.cajaCuenta?.({ sinTitulo: true }) || ''));
+  }
+  function retomarMarca() {
+    let toca = false;
+    try { toca = !!sessionStorage.getItem(MARCAR); } catch { /* sin sesión */ }
+    if (!toca || !s.cuenta?.yo() || s.estado.vista !== 'mapa') return;
+    try { sessionStorage.removeItem(MARCAR); } catch { /* sin sesión */ }
+    abrirAjuste({ yo: true });
+  }
+  s.oir('vista', () => setTimeout(retomarMarca, 400));
+  s.oir('listo', retomarMarca);
+  async function abrirAjuste({ yo = false } = {}) {
+    if (yo && s.marcaConCuenta()) { pedirCuentaParaMarcar(); return; }
     const b = s.estado.borrador;
     const c = s.CAT[b.categoria] || s.CAT.otro;
     hoja = 'ajuste';
-    s.abrirHoja('<header><h2 id="hoja-titulo">¿Dónde está pasando?</h2><button class="btn icono" type="button" data-cerrar aria-label="Cerrar">' + ic('i-x') + '</button></header>' +
-      '<p class="suave">Arrastra el punto o toca el mapa. Puede quedar hasta a 300 m de donde estás.</p>' +
+    ajuste = null; // el de la vez anterior no puede decidir este
+    let elegida = null;
+    s.abrirHoja('<header><h2 id="hoja-titulo">' + (yo ? '¿Dónde estás?' : '¿Dónde está pasando?') + '</h2><button class="btn icono" type="button" data-cerrar aria-label="Cerrar">' + ic('i-x') + '</button></header>' +
+      '<form class="dir-form" id="dir-form"' + (yo ? '' : ' hidden') + '><label for="dir-texto">Escribe tu dirección</label><div class="dir-fila"><input id="dir-texto" type="text" maxlength="120" autocomplete="street-address" enterkeyhint="search" placeholder="Calle, número y comuna" aria-describedby="dir-nota"><button class="btn" type="submit">Buscar</button></div>' +
+      '<p class="chico" id="dir-nota" role="status"></p><ul class="dir-lista" id="dir-lista"></ul></form>' +
+      '<p class="suave">' + (yo ? 'O arrastra' : 'Arrastra') + ' el punto o toca el mapa. Con teclado, muévelo con las flechas.</p>' +
       '<div class="mapa-marco en-hoja" id="ajuste-mapa"></div>' +
       '<p class="chico" id="ajuste-estado" aria-live="polite">Buscando tu ubicación…</p>' +
-      '<div class="acciones"><button class="btn primario" type="button" data-accion="ajuste-usar">Usar este lugar</button>' +
+      '<div class="acciones"><button class="btn primario" type="button" data-accion="ajuste-usar">' + (yo ? 'Estoy aquí' : 'Usar este lugar') + '</button>' +
       '<button class="btn" type="button" data-accion="ajuste-volver">' + ic('i-mira') + 'Donde estoy</button></div>' +
-      '<p class="nota-privacidad">' + ic('i-escudo') + '<span>Igual se publica redondeado a unos 100 m: nadie ve el punto exacto.</span></p>');
+      '<p class="nota-privacidad">' + ic('i-escudo') + '<span>' + (yo ? 'El punto queda guardado solo en este aparato y lo cambias cuando quieras. Al servidor llega redondeado a unos 100 m.' : 'Igual se publica redondeado a unos 100 m: nadie ve el punto exacto.') + '</span></p>');
+    const elegir = (d) => {
+      elegida = d;
+      if (!ajuste) return;
+      ajuste.escrita = true;
+      moverPinAjuste(d);
+      mapaHoja?.easeTo({ center: lngLat(ajuste.punto), zoom: d.exacta ? 17 : 15, duration: sinMovimiento() ? 0 : 400 });
+      $('#ajuste-estado').textContent = d.exacta ? 'Punto en ' + d.nombre + '. Muévelo si no quedó bien.' : 'Encontramos la calle, pero no el número. Mueve el punto hasta tu casa.';
+    };
+    buscadorDireccion(elegir);
     const gps = await s.ubicar({ forzar: true });
     if (hoja !== 'ajuste' || !enHoja()) return;
-    ajuste = { base: { lat: gps.lat, lon: gps.lon }, punto: null, ejemplo: gps.fuente !== 'gps', topado: false };
-    ajuste.punto = limitarAjuste(b.lugar || ajuste.base);
+    const ejemplo = gps.fuente !== 'gps';
+    if (ejemplo && !!s.cuenta?.estado()?.disponible && !s.cuenta.yo()) { pedirCuentaParaMarcar({ aviso: !yo }); return; }
+    // Con una lectura gruesa hay que poder corregir más lejos; sin lectura, no hay tope.
+    const tope = yo || ejemplo ? 0 : Math.max(AJUSTE_MAX_M, Math.min(5000, Math.round((gps.precision || 0) * 1.5)));
+    ajuste = { base: { lat: gps.lat, lon: gps.lon }, punto: null, ejemplo, topado: false, tope, yo, gruesa: (gps.precision ?? Infinity) > 150 };
+    ajuste.punto = limitarAjuste((!yo && b.lugar) || ajuste.base);
     estadoAjuste();
+    if (!tope && $('#dir-form')) $('#dir-form').hidden = false;
+    if (elegida) elegir(elegida);
     const ranura = $('#ajuste-mapa');
     try {
-      const mp = await mapaEnHoja(ranura, ajuste.base, 15);
+      const mp = await mapaEnHoja(ranura, ajuste.base, ejemplo || (yo && !gps.precision) ? 11 : 15);
       if (hoja !== 'ajuste' || !ranura.isConnected) return;
-      // Que se vea entero el círculo de 300 m: el punto nunca puede salir de él.
-      mp.fitBounds(caja(ajuste.base, AJUSTE_MAX_M), { padding: 34, duration: 0 });
-      mp.getSource('zona')?.setData(circulo(ajuste.base, AJUSTE_MAX_M));
+      // Que se vea entero el círculo: el punto nunca puede salir de él.
+      const radio = tope || (ejemplo || (yo && !gps.precision) ? 0 : Math.max(150, Math.min(yo ? 40000 : 5000, gps.precision || 0)));
+      if (elegida) mp.jumpTo({ center: lngLat(ajuste.punto), zoom: elegida.exacta ? 17 : 15 });
+      else if (radio) {
+        mp.fitBounds(caja(ajuste.base, radio), { padding: 34, duration: 0 });
+        mp.getSource('zona')?.setData(circulo(ajuste.base, radio));
+      }
       const tu = new window.maplibregl.Marker({ element: elTu(), anchor: 'center' }).setLngLat(lngLat(ajuste.base)).addTo(mp);
       const el = document.createElement('div');
       el.className = 'mapa-est mapa-pin fam-' + c.familia + ' e-sin_confirmar';
       el.setAttribute('role', 'img');
-      el.setAttribute('aria-label', 'Punto del aviso. Muévelo con las flechas.');
+      el.setAttribute('aria-label', '' + (yo ? 'Dónde estás.' : 'Punto del aviso.') + ' Muévelo con las flechas.');
       el.setAttribute('aria-describedby', 'ajuste-estado');
       el.innerHTML = estacionSvg() + ic(c.icono);
       pinAjuste = new window.maplibregl.Marker({ element: el, draggable: true, anchor: 'center' }).setLngLat(lngLat(ajuste.punto)).addTo(mp);
@@ -857,12 +910,62 @@
       mp.on('click', tocar);
       limpiezas.push(() => mp.off('click', tocar), () => tu.remove(), () => { pinAjuste?.remove(); pinAjuste = null; });
     } catch {
-      if (ranura.isConnected) sinMapaEnHoja(ranura, 'No se puede mostrar el mapa en este teléfono. El aviso usará tu ubicación, redondeada.');
+      if (ranura.isConnected) sinMapaEnHoja(ranura, tope ? 'No se puede mostrar el mapa en este teléfono. El aviso usará tu ubicación, redondeada.' : 'No se puede mostrar el mapa aquí, pero puedes escribir tu dirección.');
     }
+  }
+  // Se busca al apretar el botón, nunca mientras se escribe: lo pide OpenStreetMap.
+  function buscadorDireccion(alElegir) {
+    const form = $('#dir-form');
+    const nota = $('#dir-nota');
+    const lista = $('#dir-lista');
+    let vuelta = 0;
+    form.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      ev.stopPropagation();
+      const texto = $('#dir-texto').value.trim();
+      if (texto.length < 4) { nota.textContent = 'Escribe la calle, el número y la comuna.'; $('#dir-texto').focus(); return; }
+      const n = ++vuelta;
+      const boton = $('button', form);
+      boton.disabled = true;
+      lista.innerHTML = '';
+      nota.textContent = 'Buscando…';
+      try {
+        const r = await s.api('/direcciones', { metodo: 'POST', cuerpo: { texto }, auth: true });
+        if (n !== vuelta || !form.isConnected) return;
+        const res = r.resultados;
+        nota.textContent = !res.length ? 'No la encontramos. Prueba con la calle y la comuna, o marca el punto en el mapa.' : res.length === 1 ? 'La encontramos.' : 'Elige la tuya:';
+        lista.innerHTML = res.map((d, i) => '<li><button type="button" class="dir-op" data-i="' + i + '">' + ic('i-pin') + '<span><b>' + esc(d.nombre) + '</b><span class="chico">' + esc(d.detalle) + '</span></span></button></li>').join('') +
+          (res.length ? '<li class="chico dir-fuente">Direcciones de © OpenStreetMap</li>' : '');
+        const marcar = (i) => {
+          // Queda solo la elegida, para que el mapa se vea.
+          $$('.dir-op', lista).forEach((b, k) => { b.setAttribute('aria-pressed', String(k === i)); b.parentElement.hidden = k !== i; });
+          if (res.length > 1) nota.textContent = 'Elegiste esta. Para ver las otras, busca de nuevo.';
+          alElegir(res[i]);
+          $('#ajuste-mapa').scrollIntoView({ block: 'nearest', behavior: sinMovimiento() ? 'auto' : 'smooth' });
+        };
+        $$('.dir-op', lista).forEach((b, i) => b.addEventListener('click', () => marcar(i)));
+        if (res.length === 1) marcar(0);
+      } catch (e) {
+        if (n !== vuelta || !form.isConnected) return;
+        if (e.datos?.detalle?.codigo === 'cuenta_requerida') pedirCuentaParaMarcar(); else nota.textContent = e.message;
+      } finally {
+        boton.disabled = false;
+      }
+    });
   }
   function usarAjuste() {
     const b = s.estado.borrador;
-    if (ajuste?.punto) b.lugar = metros(ajuste.base, ajuste.punto) < 15 ? null : { lat: ajuste.punto.lat, lon: ajuste.punto.lon };
+    if (!ajuste?.punto) { s.tostada('Espera un momento: seguimos buscando tu ubicación.'); return; }
+    const quieto = metros(ajuste.base, ajuste.punto) < 15;
+    if (ajuste.ejemplo && quieto && !ajuste.escrita) { s.tostada('Toca el mapa para marcar el lugar.'); return; }
+    if (ajuste.yo) {
+      s.marcarPosicion(ajuste.punto);
+      s.cerrarHoja();
+      s.tostada('Listo: usamos el punto que marcaste.');
+      return;
+    }
+    b.lugar = quieto && !ajuste.gruesa ? null : { lat: ajuste.punto.lat, lon: ajuste.punto.lon, sinGps: ajuste.ejemplo };
+    if (b.lugar && $('#ubic-estado')) $('#ubic-estado').innerHTML = '';
     s.cerrarHoja();
     const t = $('#donde-texto');
     if (t) t.textContent = textoAjuste(b);
@@ -874,6 +977,7 @@
     'mapa-grupo': (t) => abrirGrupo(t),
     'mapa-aviso': (t) => abrirAviso(Number(t.dataset.aviso)),
     'mapa-ajustar': () => abrirAjuste(),
+    'marcar-aqui': () => abrirAjuste({ yo: true }),
     'ajuste-usar': () => usarAjuste(),
     'ajuste-volver': () => { if (ajuste) { moverPinAjuste(ajuste.base); mapaHoja?.easeTo({ center: lngLat(ajuste.base), duration: sinMovimiento() ? 0 : 300 }); } },
     'lugar-ver': (t) => verLugar(Number(t.dataset.i)),
